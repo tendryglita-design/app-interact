@@ -1,0 +1,6 @@
+{
+  "name": "CYP450 Matcher",
+  "description": "Outil d'analyse des interactions médicamenteuses basées sur le métabolisme des cytochromes P450 et de la Pgp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
