@@ -224,10 +224,32 @@ export default function App() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10 px-4 py-3 sm:px-6 shadow-sm">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="bg-blue-600 p-1.5 rounded-lg shadow-md shadow-blue-200">
-              <Activity className="text-white w-5 h-5" id="logo-icon" />
+            <div className="bg-white p-1 rounded-lg shadow-sm border border-slate-100 overflow-hidden w-10 h-10 flex items-center justify-center">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                <defs>
+                  <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#1e40af" />
+                    <stop offset="100%" stopColor="#3b82f6" />
+                  </linearGradient>
+                  <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#059669" />
+                    <stop offset="100%" stopColor="#10b981" />
+                  </linearGradient>
+                </defs>
+                <g transform="rotate(-45 50 50)">
+                  <rect x="20" y="42" width="60" height="16" rx="8" fill="url(#blueGrad)" />
+                </g>
+                <g transform="rotate(45 50 50)">
+                  <rect x="20" y="42" width="60" height="16" rx="8" fill="url(#tealGrad)" />
+                </g>
+                <circle cx="50" cy="50" r="12" fill="white" shadow-sm="" />
+                <path d="M45 50 H55 M50 45 V55" stroke="#1e3a8a" strokeWidth="2.5" strokeLinecap="round" />
+              </svg>
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-800" id="app-title">CYP-Match <span className="text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded align-middle ml-1 uppercase tracking-wider font-black">ANSM+</span></h1>
+            <div className="flex flex-col">
+              <h1 className="text-xl font-black tracking-tight text-slate-800 leading-none" id="app-title">INTERACT</h1>
+              <span className="text-[8px] font-bold text-blue-600 uppercase tracking-widest mt-0.5">Sécurité Médicamenteuse</span>
+            </div>
           </div>
           
           <div className="flex items-center gap-4">

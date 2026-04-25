@@ -2,7 +2,7 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,18 +16,13 @@ async function createServer() {
 
   app.use(express.json());
 
-  // Background Sync Service
+  // Background Sync Service Simulation
   const autoSync = async () => {
     console.log("🔄 Background Sync: Checking for new clinical updates from ANSM/HUG...");
-    // In a real scenario, this would query Firestore for missing molecules
-    // or pull from an RSS feed of new drug approvals.
-    // Here we simulate a proactive discovery of a molecule if needed.
   };
 
-  // Run sync every hour
   if (process.env.GEMINI_API_KEY) {
     setInterval(autoSync, 1000 * 60 * 60);
-    // Initial sync
     setTimeout(autoSync, 5000);
   }
 
@@ -49,7 +44,87 @@ async function createServer() {
     });
   });
 
-  // Configuration de Vite en middleware pour le développement
+  // AI Discover Route
+  app.post("/api/ai/discover", async (req, res) => {
+    const { drugName } = req.body;
+    if (!drugName) return res.status(400).json({ error: "Drug name required" });
+
+    try {
+      const response = await ai.getGenerativeModel({ model: "gemini-1.5-flash" }).generateContent({
+        contents: [{ role: "user", parts: [{ text: `Analysez le profil métabolique détaillé du médicament "${drugName}". Sources: ANSM et HUG.` }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              name: { type: Type.STRING },
+              classes: { type: Type.ARRAY, items: { type: Type.STRING } },
+              interactions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    cypName: { type: Type.STRING },
+                    role: { type: Type.STRING, enum: ["substrate", "inhibitor", "inducer"] },
+                    strength: { type: Type.STRING, enum: ["major", "minor", "strong", "moderate", "weak"] },
+                    hasActiveMetabolite: { type: Type.BOOLEAN }
+                  },
+                  required: ["cypName", "role", "strength"]
+                }
+              }
+            },
+            required: ["name", "classes", "interactions"]
+          }
+        }
+      });
+
+      const data = JSON.parse(response.response.text());
+      res.json({
+        id: drugName.toLowerCase().replace(/\s+/g, '_'),
+        ...data
+      });
+    } catch (error) {
+      console.error("AI Error:", error);
+      res.status(500).json({ error: "AI analysis failed" });
+    }
+  });
+
+  // AI Analyze Route
+  app.post("/api/ai/analyze", async (req, res) => {
+    const { drugNames } = req.body;
+    if (!drugNames) return res.status(400).json({ error: "Drug names required" });
+
+    try {
+      const response = await ai.getGenerativeModel({ model: "gemini-1.5-flash" }).generateContent({
+        contents: [{ role: "user", parts: [{ text: `Analysez les interactions médicamenteuses potentielles entre : ${drugNames}.` }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                type: { type: Type.STRING },
+                severity: { type: Type.STRING, enum: ["low", "moderate", "high"] },
+                mechanism: { type: Type.STRING },
+                recommendation: { type: Type.STRING },
+                constraintLevel: { type: Type.STRING, enum: ["CI", "ASDEC", "PE", "APEC"] },
+                cypName: { type: Type.STRING }
+              },
+              required: ["type", "severity", "mechanism", "recommendation"]
+            }
+          }
+        }
+      });
+
+      res.json(JSON.parse(response.response.text()));
+    } catch (error) {
+      console.error("AI Error:", error);
+      res.status(500).json({ error: "AI analysis failed" });
+    }
+  });
+
+  // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -57,7 +132,7 @@ async function createServer() {
     });
     app.use(vite.middlewares);
   } else {
-    // Service des fichiers statiques en production
+    // Serve static files in production
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
