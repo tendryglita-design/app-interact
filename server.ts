@@ -9,8 +9,9 @@ const __dirname = path.dirname(__filename);
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
 
-async function startServer() {
-  const app = express();
+export const app = express();
+
+async function createServer() {
   const PORT = 3000;
 
   app.use(express.json());
@@ -64,9 +65,11 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`🚀 Serveur Full-Stack démarré sur http://localhost:${PORT}`);
-  });
+  if (process.env.NODE_ENV !== "production") {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`🚀 Serveur de développement démarré sur http://localhost:${PORT}`);
+    });
+  }
 }
 
-startServer();
+createServer();
