@@ -3,6 +3,7 @@ import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'f
 import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Fuse from 'fuse.js';
+import { Analytics } from '@vercel/analytics/react';
 import { MOCK_DRUGS } from './data/mockDrugs';
 import { ANSM_RULES } from './data/ansmRules';
 import { Drug, InteractionResult, Severity, Role, ConstraintLevel } from './types';
@@ -888,6 +889,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+      <Analytics />
     </div>
   );
 }
