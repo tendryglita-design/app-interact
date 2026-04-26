@@ -18,18 +18,20 @@ export default defineConfig(({mode}) => {
         manifestFilename: 'manifest.json',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
         manifest: {
+          id: 'com.pharmailaka.app',
           name: 'Pharmailaka',
           short_name: 'Pharmailaka',
           description: 'Analyseur expert des interactions médicamenteuses.',
           theme_color: '#2563eb',
           background_color: '#ffffff',
           display: 'standalone',
-          display_override: ['standalone', 'window-controls-overlay'],
+          display_override: ['standalone', 'window-controls-overlay', 'minimal-ui'],
           orientation: 'portrait',
-          start_url: '/',
+          start_url: '.',
           scope: '/',
           lang: 'fr',
           dir: 'ltr',
+          prefer_related_applications: false,
           categories: ['medical', 'education', 'health'],
           screenshots: [
             {
