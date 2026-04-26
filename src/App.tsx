@@ -302,16 +302,14 @@ export default function App() {
                   <LogOut className="w-4 h-4" />
                 </button>
                 {deferredPrompt && (
-                  <div className="flex items-center gap-2">
-                    <span className="hidden md:inline text-[10px] text-slate-400 animate-pulse">Installer l'application →</span>
-                    <button 
-                      onClick={handleInstallClick}
-                      className="p-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all shadow-md"
-                      title="Installer l'application"
-                    >
-                      <Download className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <button 
+                    onClick={handleInstallClick}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all shadow-md ml-1 animate-pulse hover:animate-none"
+                    title="Installer l'application Pharmailaka"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">Installer l'App</span>
+                  </button>
                 )}
                 {!deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && (
                   <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-full">

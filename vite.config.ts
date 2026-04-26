@@ -32,19 +32,19 @@ export default defineConfig(({mode}) => {
           dir: 'ltr',
           icons: [
             {
-              src: 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
+              src: 'https://img.icons8.com/ios-filled/512/2563eb/medical-shield.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
+              src: 'https://img.icons8.com/ios-filled/512/2563eb/medical-shield.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
+              src: 'https://img.icons8.com/ios-filled/512/2563eb/medical-shield.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable'
