@@ -318,13 +318,22 @@ export default function App() {
                   <LogOut className="w-4 h-4" />
                 </button>
                 {deferredPrompt && (
-                  <button 
-                    onClick={handleInstallClick}
-                    className="p-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all shadow-md ml-1"
-                    title="Installer l'application"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <span className="hidden md:inline text-[10px] text-slate-400 animate-pulse">Installer l'application →</span>
+                    <button 
+                      onClick={handleInstallClick}
+                      className="p-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all shadow-md"
+                      title="Installer l'application"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+                {!deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && (
+                  <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-full">
+                    <Info className="w-3 h-3 text-slate-400" />
+                    <span className="text-[9px] text-slate-500">Ouvrez en nouvel onglet pour installer l'app</span>
+                  </div>
                 )}
               </div>
             ) : (
