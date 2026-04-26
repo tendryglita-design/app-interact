@@ -27,7 +27,7 @@ export default defineConfig(({mode}) => {
           display: 'standalone',
           display_override: ['standalone', 'window-controls-overlay', 'minimal-ui'],
           orientation: 'portrait',
-          start_url: '.',
+          start_url: '/',
           scope: '/',
           lang: 'fr',
           dir: 'ltr',

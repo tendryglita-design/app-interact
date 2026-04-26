@@ -33,6 +33,7 @@ export default function App() {
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
 
   const ADMIN_EMAILS = ['tendryglita@gmail.com'];
 
@@ -45,9 +46,15 @@ export default function App() {
       setDeferredPrompt(e);
     };
 
+    const checkStandalone = () => {
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+      setIsStandalone(standalone);
+    };
+
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    checkStandalone();
 
     return () => {
       window.removeEventListener('online', handleOnline);
@@ -330,25 +337,27 @@ export default function App() {
                   {isAdmin && <span className="text-[8px] text-blue-600 font-bold uppercase tracking-tighter">Admin</span>}
                 </div>
                 <button onClick={handleLogout} className="p-1.5 hover:bg-white rounded-full text-slate-400 hover:text-red-500 transition-all">
-                  <LogOut className="w-4 h-4" />
+                   <LogOut className="w-4 h-4" />
                 </button>
-                <button 
-                  onClick={handleInstallClick}
-                  className={`flex items-center gap-2 px-3 py-1.5 ${deferredPrompt ? 'bg-blue-600 animate-pulse hover:animate-none' : 'bg-slate-800'} text-white rounded-full hover:opacity-90 transition-all shadow-md ml-1`}
-                  title="Installer l'application Pharmailaka"
-                >
-                  <Download className="w-4 h-4" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">
-                    {deferredPrompt ? 'Installer' : 'App'}
-                  </span>
-                </button>
+                {!isStandalone && (
+                  <button 
+                    onClick={handleInstallClick}
+                    className={`flex items-center gap-2 px-3 py-1.5 ${deferredPrompt ? 'bg-blue-600 animate-pulse hover:animate-none' : 'bg-slate-800'} text-white rounded-full hover:opacity-90 transition-all shadow-md ml-1`}
+                    title="Installer l'application Pharmailaka"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">
+                      {deferredPrompt ? 'Installer' : 'App'}
+                    </span>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="flex items-center gap-2">
                 <button onClick={handleLogin} className="flex items-center gap-2 bg-slate-800 text-white px-4 py-1.5 rounded-full text-xs font-bold hover:bg-slate-700 transition-all shadow-md">
                   <UserIcon className="w-3.5 h-3.5" /> Connexion
                 </button>
-                {!window.matchMedia('(display-mode: standalone)').matches && (
+                {!isStandalone && (
                   <button 
                     onClick={handleInstallClick}
                     className="p-2 bg-blue-100 text-blue-600 rounded-full hover:bg-blue-200 transition-all"
