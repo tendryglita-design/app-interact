@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download } from 'lucide-react';
+import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Fuse from 'fuse.js';
 import { MOCK_DRUGS } from './data/mockDrugs';
@@ -32,6 +32,7 @@ export default function App() {
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
 
   const ADMIN_EMAILS = ['tendryglita@gmail.com'];
 
@@ -56,11 +57,33 @@ export default function App() {
   }, []);
 
   const handleInstallClick = async () => {
-    if (!deferredPrompt) return;
+    if (!deferredPrompt) {
+      setShowInstallGuide(true);
+      return;
+    }
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === 'accepted') {
       setDeferredPrompt(null);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: 'Pharmailaka',
+      text: 'Analyseur expert des interactions médicamenteuses cliniques.',
+      url: window.location.origin
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.origin);
+        alert('Lien copié dans le presse-papier !');
+      }
+    } catch (err) {
+      console.error('Share failed:', err);
     }
   };
 
@@ -276,7 +299,15 @@ export default function App() {
             </div>
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <button 
+              onClick={handleShare}
+              className="p-1.5 sm:p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-all"
+              title="Partager l'application"
+            >
+              <Share2 className="w-4 h-4 sm:w-5 h-5" />
+            </button>
+
             <nav className="hidden lg:flex bg-slate-100 p-1 rounded-full text-xs sm:text-sm font-medium">
               <button 
                 onClick={() => setActiveTab('search')}
@@ -301,27 +332,31 @@ export default function App() {
                 <button onClick={handleLogout} className="p-1.5 hover:bg-white rounded-full text-slate-400 hover:text-red-500 transition-all">
                   <LogOut className="w-4 h-4" />
                 </button>
-                {deferredPrompt && (
-                  <button 
-                    onClick={handleInstallClick}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all shadow-md ml-1 animate-pulse hover:animate-none"
-                    title="Installer l'application Pharmailaka"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">Installer l'App</span>
-                  </button>
-                )}
-                {!deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches && (
-                  <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-full">
-                    <Info className="w-3 h-3 text-slate-400" />
-                    <span className="text-[9px] text-slate-500">Ouvrez en nouvel onglet pour installer l'app</span>
-                  </div>
-                )}
+                <button 
+                  onClick={handleInstallClick}
+                  className={`flex items-center gap-2 px-3 py-1.5 ${deferredPrompt ? 'bg-blue-600 animate-pulse hover:animate-none' : 'bg-slate-800'} text-white rounded-full hover:opacity-90 transition-all shadow-md ml-1`}
+                  title="Installer l'application Pharmailaka"
+                >
+                  <Download className="w-4 h-4" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">
+                    {deferredPrompt ? 'Installer' : 'App'}
+                  </span>
+                </button>
               </div>
             ) : (
-              <button onClick={handleLogin} className="flex items-center gap-2 bg-slate-800 text-white px-4 py-1.5 rounded-full text-xs font-bold hover:bg-slate-700 transition-all shadow-md">
-                <UserIcon className="w-3.5 h-3.5" /> Connexion
-              </button>
+              <div className="flex items-center gap-2">
+                <button onClick={handleLogin} className="flex items-center gap-2 bg-slate-800 text-white px-4 py-1.5 rounded-full text-xs font-bold hover:bg-slate-700 transition-all shadow-md">
+                  <UserIcon className="w-3.5 h-3.5" /> Connexion
+                </button>
+                {!window.matchMedia('(display-mode: standalone)').matches && (
+                  <button 
+                    onClick={handleInstallClick}
+                    className="p-2 bg-blue-100 text-blue-600 rounded-full hover:bg-blue-200 transition-all"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -866,6 +901,73 @@ export default function App() {
           )}
         </AnimatePresence>
       </main>
+
+      <AnimatePresence>
+        {showInstallGuide && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl relative overflow-hidden"
+            >
+              <button 
+                onClick={() => setShowInstallGuide(false)}
+                className="absolute top-4 right-4 p-1 hover:bg-slate-100 rounded-full text-slate-400 z-10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="text-center space-y-4">
+                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                  <ShieldCheck className="w-10 h-10 text-blue-600" />
+                </div>
+                <h3 className="text-xl font-black text-slate-900">Installer Pharmailaka</h3>
+                <p className="text-sm text-slate-500 leading-relaxed">
+                  Pour une expérience "App" optimale et un accès hors ligne, installez Pharmailaka sur votre écran d'accueil.
+                </p>
+
+                <div className="space-y-6 pt-4">
+                  <div className="flex items-start gap-4 text-left">
+                    <div className="w-6 h-6 bg-slate-100 rounded-full flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">1</div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-slate-900 uppercase">iPhone / iPad (Safari)</p>
+                      <p className="text-[11px] text-slate-500 leading-snug">
+                        Appuyez sur le bouton de partage <Share2 className="inline w-3 h-3 mx-0.5" /> dans le navigateur, puis <span className="font-semibold text-slate-900">"Sur l'écran d'accueil"</span>.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4 text-left border-t border-slate-50 pt-4">
+                    <div className="w-6 h-6 bg-slate-100 rounded-full flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">2</div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-slate-900 uppercase">Android / Chrome</p>
+                      <p className="text-[11px] text-slate-500 leading-snug">
+                        Si le bouton d'installation ne s'affiche pas, ouvrez Pharmailaka en dehors de AI Studio (nouvel onglet) et utilisez le menu Chrome.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-6">
+                  <button 
+                    onClick={() => {
+                      const url = window.location.origin;
+                      navigator.clipboard.writeText(url);
+                      alert('Lien copié dans le presse-papier !');
+                      setShowInstallGuide(false);
+                    }}
+                    className="w-full flex items-center justify-center gap-2 bg-slate-900 text-white py-3 rounded-2xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg"
+                  >
+                    <Copy className="w-4 h-4" /> Copier l'URL directe
+                  </button>
+                  <p className="text-[10px] text-slate-400 mt-4 uppercase font-bold tracking-widest">Technologie PWA Native compatible</p>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Footer / Disclaimer */}
       <footer className="bg-slate-900 text-slate-400 py-12 px-4 shadow-sm border-t border-slate-800">

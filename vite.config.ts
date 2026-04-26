@@ -30,6 +30,23 @@ export default defineConfig(({mode}) => {
           scope: '/',
           lang: 'fr',
           dir: 'ltr',
+          categories: ['medical', 'education', 'health'],
+          screenshots: [
+            {
+              src: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?auto=format&fit=crop&q=80&w=1000',
+              sizes: '1000x600',
+              type: 'image/jpeg',
+              form_factor: 'wide',
+              label: 'Recherche de médicaments et interactions'
+            },
+            {
+              src: 'https://images.unsplash.com/photo-1584017947474-d77c221ce42b?auto=format&fit=crop&q=80&w=600&h=1000',
+              sizes: '600x1000',
+              type: 'image/jpeg',
+              form_factor: 'narrow',
+              label: 'Vue mobile de Pharmailaka'
+            }
+          ],
           icons: [
             {
               src: 'https://img.icons8.com/ios-filled/512/2563eb/medical-shield.png',
