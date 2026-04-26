@@ -259,36 +259,28 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10 px-4 py-3 sm:px-6 shadow-sm">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 select-none">
+      {/* Header - Native App Bar Feel */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 px-4 py-3 sm:px-6 shadow-sm safe-area-inset-top">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="bg-white p-1 rounded-lg shadow-sm border border-slate-100 overflow-hidden w-10 h-10 flex items-center justify-center">
-              <svg viewBox="0 0 100 100" className="w-full h-full">
-                <defs>
-                  <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#1e40af" />
-                    <stop offset="100%" stopColor="#3b82f6" />
-                  </linearGradient>
-                  <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#059669" />
-                    <stop offset="100%" stopColor="#10b981" />
-                  </linearGradient>
-                </defs>
-                <g transform="rotate(-45 50 50)">
-                  <rect x="20" y="42" width="60" height="16" rx="8" fill="url(#blueGrad)" />
-                </g>
-                <g transform="rotate(45 50 50)">
-                  <rect x="20" y="42" width="60" height="16" rx="8" fill="url(#tealGrad)" />
-                </g>
-                <circle cx="50" cy="50" r="12" fill="white" shadow-sm="" />
-                <path d="M45 50 H55 M50 45 V55" stroke="#1e3a8a" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
+          <div className="flex items-center gap-3">
+            <div className="bg-white p-1 rounded-xl shadow-md border border-slate-100 overflow-hidden w-11 h-11 flex items-center justify-center group">
+              <img 
+                src="/log.png" 
+                alt="Logo" 
+                className="w-full h-full object-cover transition-transform group-hover:scale-110" 
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement?.classList.add('bg-blue-600');
+                }}
+              />
+              <FlaskConical className="w-5 h-5 text-white absolute hidden group-last:block" />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-xl font-black tracking-tight text-slate-800 leading-none" id="app-title">INTERACT</h1>
-              <span className="text-[8px] font-bold text-blue-600 uppercase tracking-widest mt-0.5">Sécurité Médicamenteuse</span>
+              <h1 className="text-xl font-black tracking-tight text-slate-800 leading-none" id="app-title">Pharmailaka</h1>
+              <span className="text-[9px] font-bold text-blue-600 uppercase tracking-[0.2em] mt-1 flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" /> Expertise Clinique
+              </span>
             </div>
           </div>
           
@@ -939,18 +931,14 @@ export default function App() {
                   </div>
                 )}
               </div>
-            <div className="bg-slate-800/50 p-6 rounded-2xl border border-slate-700/50 flex gap-4">
-              <AlertTriangle className="text-yellow-400 w-6 h-6 shrink-0" />
-              <div className="text-xs space-y-2 uppercase tracking-wide leading-tight">
-                <p className="text-white font-bold">Mentions Légales Obligatoires</p>
-                <p>Outil de démonstration technique uniquement.</p>
-                <p>Ne remplace en aucun cas l'avis d'un professionnel de santé.</p>
-                <p>Consultez toujours le RCP (Compendium) officiel avant toute prescription.</p>
+            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 flex gap-4 mt-8">
+              <AlertTriangle className="text-amber-500 w-6 h-6 shrink-0" />
+              <div className="text-[10px] space-y-1 uppercase tracking-wide leading-tight text-slate-500">
+                <p className="text-slate-900 font-bold">Mentions Légales</p>
+                <p>Outil de démonstration technique. Ne remplace pas un professionnel de santé.</p>
+                <p>© 2026 Pharmailaka - Système de d'aide à la prescription.</p>
               </div>
             </div>
-          </div>
-          <div className="text-center pt-8 border-t border-slate-800 text-[10px] uppercase tracking-[0.2em]">
-            © 2024 Centre d'informations thérapeutique et de pharmacovigilance - Genève
           </div>
         </div>
       </footer>

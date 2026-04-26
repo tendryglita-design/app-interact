@@ -12,12 +12,15 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        devOptions: {
+          enabled: true
+        },
         manifestFilename: 'manifest.json',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg', 'log.png'],
         manifest: {
           name: 'Pharmailaka',
           short_name: 'Pharmailaka',
-          description: 'Analyseur expert des interactions médicamenteuses et cytochromes P450.',
+          description: 'Analyseur expert des interactions médicamenteuses.',
           theme_color: '#2563eb',
           background_color: '#ffffff',
           display: 'standalone',
@@ -25,6 +28,8 @@ export default defineConfig(({mode}) => {
           orientation: 'portrait',
           start_url: '/',
           scope: '/',
+          lang: 'fr',
+          dir: 'ltr',
           icons: [
             {
               src: 'log.png',
