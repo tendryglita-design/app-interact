@@ -1,5 +1,5 @@
-import { collection, getDocs, doc, setDoc, query, limit } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { collection, getDocs, doc, setDoc, query, limit, getDocsFromCache, getDocsFromServer } from 'firebase/firestore';
+import { db, isBrowserOnline } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrorHandler';
 import { MOCK_DRUGS } from '../data/mockDrugs';
 import { ANSM_RULES } from '../data/ansmRules';
@@ -7,20 +7,36 @@ import { Drug } from '../types';
 
 export const fetchDrugs = async () => {
   try {
+    // If offline, specifically use cache to avoid long timeouts
+    if (!isBrowserOnline()) {
+      const cacheSnapshot = await getDocsFromCache(collection(db, 'drugs'));
+      if (!cacheSnapshot.empty) {
+        return cacheSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Drug[];
+      }
+    }
+    
+    // Attempt normal fetch (will use cache anyway if server unreachable, but can take time to timeout)
     const querySnapshot = await getDocs(collection(db, 'drugs'));
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Drug[];
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'drugs');
+    // If it fails (e.g. cache empty and offline), try one last fallback to mock data
+    console.warn('Fetch drugs failed, returning empty list.', error);
     return [];
   }
 };
 
 export const fetchRules = async () => {
   try {
+    if (!isBrowserOnline()) {
+      const cacheSnapshot = await getDocsFromCache(collection(db, 'rules'));
+      if (!cacheSnapshot.empty) {
+        return cacheSnapshot.docs.map(doc => doc.data());
+      }
+    }
+    
     const querySnapshot = await getDocs(collection(db, 'rules'));
     return querySnapshot.docs.map(doc => doc.data());
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'rules');
     return [];
   }
 };

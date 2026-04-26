@@ -335,11 +335,11 @@ export default function App() {
         </div>
       </header>
 
-      {/* Offline Notice */}
+      {/* Offline Notice - Native App Feel */}
       {!isOnline && (
-        <div className="bg-amber-100 border-b border-amber-200 px-4 py-1.5 flex items-center justify-center gap-2 text-amber-800 text-[10px] font-bold uppercase tracking-wider animate-in fade-in duration-300">
-          <Database className="w-3 h-3" /> 
-          <span>Mode hors ligne activé — Les données sont issues du cache local</span>
+        <div className="bg-blue-600 px-4 py-1.5 flex items-center justify-center gap-2 text-white text-[9px] font-bold uppercase tracking-widest sticky top-0 z-50">
+          <Database className="w-3 h-3 animate-pulse" /> 
+          <span>HORS LIGNE — CONSULTATION DU CACHE LOCAL</span>
         </div>
       )}
 

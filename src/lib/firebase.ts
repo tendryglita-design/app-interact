@@ -22,6 +22,13 @@ if (typeof window !== 'undefined') {
 
 export const auth = getAuth(app);
 
+/**
+ * Returns true if the browser reports it's online.
+ */
+export function isBrowserOnline() {
+  return typeof navigator === 'undefined' ? true : navigator.onLine;
+}
+
 // Validation helper to test connectivity
 export async function testFirestoreConnection() {
   try {
