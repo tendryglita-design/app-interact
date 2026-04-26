@@ -264,17 +264,9 @@ export default function App() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 px-4 py-3 sm:px-6 shadow-sm safe-area-inset-top">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-white p-1 rounded-xl shadow-md border border-slate-100 overflow-hidden w-11 h-11 flex items-center justify-center group">
-              <img 
-                src="/log.png" 
-                alt="Logo" 
-                className="w-full h-full object-cover transition-transform group-hover:scale-110" 
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement?.classList.add('bg-blue-600');
-                }}
-              />
-              <FlaskConical className="w-5 h-5 text-white absolute hidden group-last:block" />
+            <div className="bg-blue-600 p-2.5 rounded-xl shadow-lg border border-blue-500/20 overflow-hidden w-11 h-11 flex items-center justify-center group relative">
+              <FlaskConical className="w-6 h-6 text-white transition-transform group-hover:scale-110" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="flex flex-col">
               <h1 className="text-xl font-black tracking-tight text-slate-800 leading-none" id="app-title">Pharmailaka</h1>

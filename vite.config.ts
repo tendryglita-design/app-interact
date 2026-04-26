@@ -16,7 +16,7 @@ export default defineConfig(({mode}) => {
           enabled: true
         },
         manifestFilename: 'manifest.json',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg', 'log.png'],
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
         manifest: {
           name: 'Pharmailaka',
           short_name: 'Pharmailaka',
@@ -32,19 +32,19 @@ export default defineConfig(({mode}) => {
           dir: 'ltr',
           icons: [
             {
-              src: 'log.png',
+              src: 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'log.png',
+              src: 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'log.png',
+              src: 'https://cdn-icons-png.flaticon.com/512/4320/4320337.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable'
