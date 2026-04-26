@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check } from 'lucide-react';
+import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Fuse from 'fuse.js';
 import { MOCK_DRUGS } from './data/mockDrugs';
@@ -31,6 +31,7 @@ export default function App() {
   const [isAnalyzingAI, setIsAnalyzingAI] = useState(false);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   const ADMIN_EMAILS = ['tendryglita@gmail.com'];
 
@@ -38,15 +39,30 @@ export default function App() {
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
+    const handleBeforeInstallPrompt = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null);
+    }
+  };
 
   // Fetch backend stats
   useEffect(() => {
@@ -301,6 +317,15 @@ export default function App() {
                 <button onClick={handleLogout} className="p-1.5 hover:bg-white rounded-full text-slate-400 hover:text-red-500 transition-all">
                   <LogOut className="w-4 h-4" />
                 </button>
+                {deferredPrompt && (
+                  <button 
+                    onClick={handleInstallClick}
+                    className="p-1.5 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all shadow-md ml-1"
+                    title="Installer l'application"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             ) : (
               <button onClick={handleLogin} className="flex items-center gap-2 bg-slate-800 text-white px-4 py-1.5 rounded-full text-xs font-bold hover:bg-slate-700 transition-all shadow-md">
