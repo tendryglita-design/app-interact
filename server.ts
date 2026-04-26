@@ -7,7 +7,18 @@ import { GoogleGenAI, Type } from "@google/genai";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
+let genAI: GoogleGenAI | null = null;
+
+function getAI() {
+  if (!genAI) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error("GEMINI_API_KEY environment variable is required");
+    }
+    genAI = new GoogleGenAI({ apiKey });
+  }
+  return genAI;
+}
 
 export const app = express();
 
@@ -50,9 +61,11 @@ async function createServer() {
     if (!drugName) return res.status(400).json({ error: "Drug name required" });
 
     try {
-      const response = await ai.getGenerativeModel({ model: "gemini-1.5-flash" }).generateContent({
-        contents: [{ role: "user", parts: [{ text: `Analysez le profil métabolique détaillé du médicament "${drugName}". Sources: ANSM et HUG.` }] }],
-        generationConfig: {
+      const ai = getAI();
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: `Analysez le profil métabolique détaillé du médicament "${drugName}". Sources: ANSM et HUG.`,
+        config: {
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -65,8 +78,8 @@ async function createServer() {
                   type: Type.OBJECT,
                   properties: {
                     cypName: { type: Type.STRING },
-                    role: { type: Type.STRING, enum: ["substrate", "inhibitor", "inducer"] },
-                    strength: { type: Type.STRING, enum: ["major", "minor", "strong", "moderate", "weak"] },
+                    role: { type: Type.STRING }, // Use string for Enum fallback
+                    strength: { type: Type.STRING },
                     hasActiveMetabolite: { type: Type.BOOLEAN }
                   },
                   required: ["cypName", "role", "strength"]
@@ -78,7 +91,7 @@ async function createServer() {
         }
       });
 
-      const data = JSON.parse(response.response.text());
+      const data = JSON.parse(response.text || "{}");
       res.json({
         id: drugName.toLowerCase().replace(/\s+/g, '_'),
         ...data
@@ -95,9 +108,11 @@ async function createServer() {
     if (!drugNames) return res.status(400).json({ error: "Drug names required" });
 
     try {
-      const response = await ai.getGenerativeModel({ model: "gemini-1.5-flash" }).generateContent({
-        contents: [{ role: "user", parts: [{ text: `Analysez les interactions médicamenteuses potentielles entre : ${drugNames}.` }] }],
-        generationConfig: {
+      const ai = getAI();
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: `Analysez les interactions médicamenteuses potentielles entre : ${drugNames}.`,
+        config: {
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.ARRAY,
@@ -105,10 +120,10 @@ async function createServer() {
               type: Type.OBJECT,
               properties: {
                 type: { type: Type.STRING },
-                severity: { type: Type.STRING, enum: ["low", "moderate", "high"] },
+                severity: { type: Type.STRING },
                 mechanism: { type: Type.STRING },
                 recommendation: { type: Type.STRING },
-                constraintLevel: { type: Type.STRING, enum: ["CI", "ASDEC", "PE", "APEC"] },
+                constraintLevel: { type: Type.STRING },
                 cypName: { type: Type.STRING }
               },
               required: ["type", "severity", "mechanism", "recommendation"]
@@ -117,7 +132,7 @@ async function createServer() {
         }
       });
 
-      res.json(JSON.parse(response.response.text()));
+      res.json(JSON.parse(response.text || "[]"));
     } catch (error) {
       console.error("AI Error:", error);
       res.status(500).json({ error: "AI analysis failed" });
@@ -140,11 +155,10 @@ async function createServer() {
     });
   }
 
-  if (process.env.NODE_ENV !== "production") {
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`🚀 Serveur de développement démarré sur http://localhost:${PORT}`);
-    });
-  }
+  // Always listen on port 3000 as required by the platform environment
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`🚀 Serveur démarré sur port ${PORT} (mode: ${process.env.NODE_ENV || 'development'})`);
+  });
 }
 
 createServer();

@@ -30,8 +30,23 @@ export default function App() {
   const [aiInteractions, setAiInteractions] = useState<InteractionResult[]>([]);
   const [isAnalyzingAI, setIsAnalyzingAI] = useState(false);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
   const ADMIN_EMAILS = ['tendryglita@gmail.com'];
+
+  // Handle online/offline status
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Fetch backend stats
   useEffect(() => {
@@ -46,41 +61,38 @@ export default function App() {
       setDbStatus('syncing');
       setIsLoading(true);
 
-      const isConnected = await testFirestoreConnection();
-      
-      if (!isConnected) {
-        if (retryCount < 2) {
-          console.log(`Retrying connection... (${retryCount + 1}/2)`);
-          setTimeout(() => initDb(retryCount + 1), 2000);
-          return;
-        }
-        // Graceful fallback to local data if Firestore is unreachable
-        console.warn("Falling back to local mock data due to connection issues.");
-        setDbStatus('error');
+      // Fast check - if we have drugs already, we're probably fine to start showing them
+      if (drugs.length === 0) {
         setDrugs(MOCK_DRUGS);
         setRules(ANSM_RULES);
-        setIsLoading(false);
+      }
+
+      const isConnected = await testFirestoreConnection();
+      
+      if (!isConnected && retryCount < 1) {
+        console.log(`Retrying connection... (${retryCount + 1}/1)`);
+        setTimeout(() => initDb(retryCount + 1), 1000);
         return;
       }
       
-      // Seed if first time
-      await seedDatabase();
+      // If we are offline, we still try to fetch but Firestore will return cached data if available
+      // Seed if first time (only if online to avoid error loop)
+      if (isOnline) {
+        await seedDatabase();
+      }
       
       const [cloudDrugs, cloudRules] = await Promise.all([
         fetchDrugs(),
         fetchRules()
       ]);
       
-      if (cloudDrugs.length > 0) setDrugs(cloudDrugs);
-      if (cloudRules.length > 0) setRules(cloudRules);
+      if (cloudDrugs && cloudDrugs.length > 0) setDrugs(cloudDrugs);
+      if (cloudRules && cloudRules.length > 0) setRules(cloudRules as any[]);
       
-      setDbStatus('connected');
+      setDbStatus(isOnline ? 'connected' : 'error');
     } catch (error) {
       console.error("DB Init error:", error);
       setDbStatus('error');
-      // Fallback on unexpected error
-      setDrugs(MOCK_DRUGS);
-      setRules(ANSM_RULES);
     } finally {
       setIsLoading(false);
     }
@@ -118,6 +130,10 @@ export default function App() {
 
   const handleAIDiscovery = async () => {
     if (!searchQuery) return;
+    if (!isOnline) {
+      setDiscoveryError("La recherche IA nécessite une connexion internet.");
+      return;
+    }
     setIsDiscovering(true);
     setDiscoveryError(null);
     setAiDiscoveredDrug(null);
@@ -126,13 +142,17 @@ export default function App() {
     if (profile) {
       setAiDiscoveredDrug(profile);
     } else {
-      setDiscoveryError("Impossible d'analyser ce médicament pour le moment.");
+      setDiscoveryError("Impossible d'analyser ce médicament pour le moment. Vérifiez votre connexion.");
     }
     setIsDiscovering(false);
   };
 
   const handleSaveDiscoveredDrug = async () => {
     if (!aiDiscoveredDrug) return;
+    if (!isOnline) {
+      alert("L'enregistrement nécessite une connexion internet.");
+      return;
+    }
     const success = await saveDrug(aiDiscoveredDrug as Drug);
     if (success) {
       setDrugs([...drugs, aiDiscoveredDrug as Drug]);
@@ -144,6 +164,10 @@ export default function App() {
 
   const handleAIAnalysis = async () => {
     if (prescription.length < 2) return;
+    if (!isOnline) {
+      alert("L'analyse approfondie IA nécessite une connexion internet.");
+      return;
+    }
     setIsAnalyzingAI(true);
     const results = await analyzeInteractionsWithAI(prescription);
     setAiInteractions(results);
@@ -310,6 +334,14 @@ export default function App() {
           </nav>
         </div>
       </header>
+
+      {/* Offline Notice */}
+      {!isOnline && (
+        <div className="bg-amber-100 border-b border-amber-200 px-4 py-1.5 flex items-center justify-center gap-2 text-amber-800 text-[10px] font-bold uppercase tracking-wider animate-in fade-in duration-300">
+          <Database className="w-3 h-3" /> 
+          <span>Mode hors ligne activé — Les données sont issues du cache local</span>
+        </div>
+      )}
 
       <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-24">
         <AnimatePresence mode="wait">

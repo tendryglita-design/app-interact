@@ -1,6 +1,6 @@
 {
-  "name": "CYP450 Matcher",
-  "description": "Outil d'analyse des interactions médicamenteuses basées sur le métabolisme des cytochromes P450 et de la Pgp.",
+  "name": "INTERACT",
+  "description": "Analyseur expert des interactions médicamenteuses cliniques (ANSM/HUG) avec profilage métabolique CYP450 et assistance IA.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

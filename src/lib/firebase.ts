@@ -1,33 +1,39 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getFirestore, doc, getDocFromServer, enableMultiTabIndexedDbPersistence } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 // Using the database ID from config is critical for connectivity
 export const db = getFirestore(app, (firebaseConfig as any).firestoreDatabaseId);
+
+// Enable offline persistence
+if (typeof window !== 'undefined') {
+  enableMultiTabIndexedDbPersistence(db).catch((err) => {
+    if (err.code === 'failed-precondition') {
+      // Multiple tabs open, persistence can only be enabled in one tab at a time.
+      console.warn('Firestore persistence failed: multiple tabs open');
+    } else if (err.code === 'unimplemented') {
+      // The current browser doesn't support all of the features required to enable persistence
+      console.warn('Firestore persistence is not supported by this browser');
+    }
+  });
+}
+
 export const auth = getAuth(app);
 
-// Validation helper to test connectivity as recommended in instructions
+// Validation helper to test connectivity
 export async function testFirestoreConnection() {
   try {
-    console.log("Checking Firestore connectivity...");
-    // Attempting a server-side get to force connection check.
-    // Document existence doesn't matter, connection does.
-    const snap = await getDocFromServer(doc(db, 'drugs', 'connection_ping'));
-    console.log(`Firestore connection check: status=${snap.exists ? 'exists' : 'not_found'}`);
+    // If we're offline, Firestore will still work with persistence enabled.
+    // We just check if we can reach the SDK.
+    if (!db) return false;
+    
+    // We don't force a network fetch here anymore to stay offline-friendly.
+    // The previous implementation with getDocFromServer would fail offline.
     return true;
   } catch (error) {
-    console.error("Firestore connection reached catch block. Details:", error);
-    if (error instanceof Error) {
-      if (error.message.includes('permission-denied')) {
-        console.error("Permission denied during connection check. Rules might be blocking read on 'drugs/connection_ping'.");
-        return true; // Technically connected but blocked
-      }
-      if (error.message.includes('offline')) {
-        console.error("Client is offline according to Firebase.");
-      }
-    }
+    console.error("Firestore connectivity check failed:", error);
     return false;
   }
 }
