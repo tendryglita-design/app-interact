@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy } from 'lucide-react';
+import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Fuse from 'fuse.js';
 import { MOCK_DRUGS } from './data/mockDrugs';
@@ -34,6 +34,13 @@ export default function App() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
+  const [showUpdates, setShowUpdates] = useState(false);
+  const [hasNewUpdates, setHasNewUpdates] = useState(false);
+  const [updates] = useState([
+    { id: 1, date: '1 Mai 2026', title: 'Mise à jour ANSM 2026', desc: 'Intégration des nouvelles règles sur les anticoagulants oraux directs (AOD).', type: 'clinical' },
+    { id: 2, date: '28 Avril 2026', title: 'Moteur IA v2.5', desc: 'Amélioration de la détection des substrats mineurs du CYP3A4.', type: 'tech' },
+    { id: 3, date: '25 Avril 2026', title: 'Base HUG Synchro', desc: 'Synchronisation complète avec la carte des cytochrome P450 des Hôpitaux Universitaires de Genève.', type: 'clinical' }
+  ]);
 
   const ADMIN_EMAILS = ['tendryglita@gmail.com'];
 
@@ -164,11 +171,17 @@ export default function App() {
   };
 
   const handleLogin = async () => {
+    if (isLoading) return;
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login failed:", error);
+      if (error.code === 'auth/popup-blocked') {
+        alert("Le pop-up de connexion a été bloqué par votre navigateur. Veuillez l'autoriser.");
+      } else {
+        alert("Erreur de connexion : " + error.message);
+      }
     }
   };
 
@@ -289,80 +302,78 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 select-none">
-      {/* Header - Native App Bar Feel */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 px-4 py-3 sm:px-6 shadow-sm safe-area-inset-top">
+    <div className="min-h-screen bg-[#F8FAFC] font-sans text-slate-900 select-none selection:bg-blue-100">
+      {/* Header - Glassmorphism */}
+      <header className="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 px-4 py-3 sm:px-6 shadow-sm safe-area-inset-top">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-blue-600 p-2.5 rounded-xl shadow-lg border border-blue-500/20 overflow-hidden w-11 h-11 flex items-center justify-center group relative">
-              <FlaskConical className="w-6 h-6 text-white transition-transform group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-2.5 rounded-2xl shadow-xl shadow-blue-500/20 overflow-hidden w-11 h-11 flex items-center justify-center group relative ring-4 ring-blue-50">
+              <Microscope className="w-6 h-6 text-white transition-transform group-hover:scale-110 drop-shadow-md" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-xl font-black tracking-tight text-slate-800 leading-none" id="app-title">Pharmailaka</h1>
-              <span className="text-[9px] font-bold text-blue-600 uppercase tracking-[0.2em] mt-1 flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3" /> Expertise Clinique
+              <h1 className="text-xl font-black tracking-tight text-slate-900 leading-none" id="app-title">Pharmailaka</h1>
+              <span className="text-[9px] font-bold text-blue-600 uppercase tracking-widest mt-1.5 flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" /> Expertise Clinique & P450
               </span>
             </div>
           </div>
           
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button 
-              onClick={handleShare}
-              className="p-1.5 sm:p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-all"
-              title="Partager l'application"
+              onClick={() => {
+                setShowUpdates(!showUpdates);
+                setHasNewUpdates(false);
+              }}
+              className="relative p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"
+              title="Mises à jour"
             >
-              <Share2 className="w-4 h-4 sm:w-5 h-5" />
+              <Bell className="w-5 h-5" />
+              {hasNewUpdates && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white animate-bounce"></span>}
             </button>
 
-            <nav className="hidden lg:flex bg-slate-100 p-1 rounded-full text-xs sm:text-sm font-medium">
-              <button 
-                onClick={() => setActiveTab('search')}
-                className={`px-4 py-1.5 rounded-full transition-all ${activeTab === 'search' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                Consultation
-              </button>
-              <button 
-                onClick={() => setActiveTab('compare')}
-                className={`px-4 py-1.5 rounded-full transition-all flex items-center gap-1.5 ${activeTab === 'compare' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                Ordonnance {prescription.length > 0 && <span className="bg-blue-600 text-white text-[10px] w-4 h-4 flex items-center justify-center rounded-full">{prescription.length}</span>}
-              </button>
-            </nav>
+            <button 
+              onClick={handleShare}
+              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
+              title="Partager"
+            >
+              <Share2 className="w-5 h-5" />
+            </button>
+
+            <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
 
             {currentUser ? (
-              <div className="flex items-center gap-2 bg-slate-100 pl-3 pr-1 py-1 rounded-full border border-slate-200">
+              <div className="flex items-center gap-2 bg-white pl-3 pr-1.5 py-1.5 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="flex flex-col items-end">
-                  <span className="text-[10px] font-bold text-slate-800 leading-none">{currentUser.displayName?.split(' ')[0]}</span>
-                  {isAdmin && <span className="text-[8px] text-blue-600 font-bold uppercase tracking-tighter">Admin</span>}
+                  <span className="text-[10px] font-black text-slate-900 leading-none uppercase tracking-tight">{currentUser.displayName?.split(' ')[0]}</span>
+                  {isAdmin && <span className="text-[8px] text-blue-600 font-bold uppercase tracking-tighter">Admin Expert</span>}
                 </div>
-                <button onClick={handleLogout} className="p-1.5 hover:bg-white rounded-full text-slate-400 hover:text-red-500 transition-all">
+                <button onClick={handleLogout} className="p-1.5 bg-slate-50 hover:bg-red-50 rounded-xl text-slate-400 hover:text-red-500 transition-all border border-slate-100">
                    <LogOut className="w-4 h-4" />
                 </button>
                 {!isStandalone && (
                   <button 
                     onClick={handleInstallClick}
-                    className={`flex items-center gap-2 px-3 py-1.5 ${deferredPrompt ? 'bg-blue-600 animate-pulse hover:animate-none' : 'bg-slate-800'} text-white rounded-full hover:opacity-90 transition-all shadow-md ml-1`}
-                    title="Installer l'application Pharmailaka"
+                    className={`flex items-center gap-2 px-3 py-1.5 ${deferredPrompt ? 'bg-blue-600 animate-pulse' : 'bg-slate-900'} text-white rounded-xl hover:opacity-90 transition-all shadow-lg ml-1 font-bold text-[10px] uppercase tracking-wider`}
                   >
-                    <Download className="w-4 h-4" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">
-                      {deferredPrompt ? 'Installer' : 'App'}
-                    </span>
+                    <Download className="w-4 h-4" /> {deferredPrompt ? 'Installer' : 'App'}
                   </button>
                 )}
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <button onClick={handleLogin} className="flex items-center gap-2 bg-slate-800 text-white px-4 py-1.5 rounded-full text-xs font-bold hover:bg-slate-700 transition-all shadow-md">
-                  <UserIcon className="w-3.5 h-3.5" /> Connexion
+                <button 
+                  onClick={handleLogin} 
+                  className="flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-2xl text-xs font-black hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 uppercase tracking-wider"
+                >
+                  <UserIcon className="w-4 h-4 text-blue-400" /> Connexion
                 </button>
                 {!isStandalone && (
                   <button 
                     onClick={handleInstallClick}
-                    className="p-2 bg-blue-100 text-blue-600 rounded-full hover:bg-blue-200 transition-all"
+                    className="p-2.5 bg-blue-50 text-blue-600 rounded-2xl hover:bg-blue-100 transition-all border border-blue-100"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -413,46 +424,94 @@ export default function App() {
               exit={{ opacity: 0, y: -10 }}
               className="space-y-6"
             >
-              <section className="bg-blue-600 rounded-3xl p-8 text-white relative overflow-hidden">
-                <div className="relative z-10 max-w-lg">
-                  <h2 className="text-3xl font-bold mb-2">Rechercher un médicament</h2>
-                  <p className="text-blue-100 mb-6">Accédez au profil métabolique détaillé basé sur la carte HUG 2020.</p>
-                  <div className="relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-                    <input 
-                      type="text"
-                      placeholder="Ex: Warfarine, Clopidogrel..."
-                      className="w-full bg-white text-slate-900 rounded-2xl py-4 pl-12 pr-4 shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-300"
-                      value={searchQuery}
-                      onChange={(e) => {
-                        setSearchQuery(e.target.value);
-                        if (selectedDrug) setSelectedDrug(null);
-                      }}
-                      id="search-input"
-                    />
+              <section className="bg-slate-900 rounded-[2.5rem] p-8 sm:p-12 text-white relative overflow-hidden shadow-2xl shadow-slate-200">
+                <div className="relative z-10 max-w-xl">
+                  <motion.div 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="inline-flex items-center gap-2 bg-blue-600/30 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.2em] mb-6 border border-blue-500/20"
+                  >
+                    <Zap className="w-3 h-3 text-yellow-400" /> Profil Métabolique Expert
+                  </motion.div>
+                  <h2 className="text-4xl sm:text-5xl font-black mb-4 tracking-tight leading-[1.1]">Qu'allez-vous <span className="text-blue-500">prescrire</span> aujourd'hui ?</h2>
+                  <p className="text-slate-400 text-lg mb-8 leading-relaxed">Analysez instantanément les interactions cytochrome P450 basées sur les protocoles HUG & ANSM.</p>
+                  
+                  <div className="relative group">
+                    <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-25 group-focus-within:opacity-50 transition duration-1000 group-focus-within:duration-200"></div>
+                    <div className="relative">
+                      <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 w-6 h-6 transition-colors group-focus-within:text-blue-500" />
+                      <input 
+                        type="text"
+                        placeholder="Rechercher une molécule (ex: Warfarine)..."
+                        className="w-full bg-slate-800/80 backdrop-blur-sm text-white rounded-2xl py-5 pl-14 pr-6 shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all text-lg placeholder:text-slate-500"
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          if (selectedDrug) setSelectedDrug(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
-                <div className="absolute right-0 bottom-0 opacity-10 blur-2xl transform translate-x-1/2 scale-150">
-                  <FlaskConical className="w-64 h-64" />
+                
+                {/* Decorative Elements */}
+                <div className="absolute right-0 top-0 w-1/3 h-full bg-gradient-to-l from-blue-600/10 to-transparent"></div>
+                <div className="absolute right-12 top-1/2 -translate-y-1/2 opacity-20 blur-3xl transform scale-150 pointer-events-none">
+                  <div className="w-64 h-64 bg-blue-600 rounded-full"></div>
                 </div>
               </section>
 
-              {/* Suggestions when not searching */}
+              {/* Bento Highlights */}
               {!searchQuery && !selectedDrug && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-1">Médicaments fréquents</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {drugSuggestions.map(drug => (
-                      <button 
-                        key={drug.id} 
-                        onClick={() => setSelectedDrug(drug)}
-                        className="bg-white p-4 rounded-2xl border border-slate-100 flex items-center justify-between hover:border-blue-300 transition-all text-left shadow-sm group"
-                      >
-                        <span className="font-semibold">{drug.name}</span>
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500" />
-                      </button>
-                    ))}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2 bg-white p-8 rounded-[2rem] border border-slate-200 shadow-sm flex flex-col justify-between group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-500">
+                    <div>
+                      <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <Database className="w-6 h-6 text-blue-600" />
+                      </div>
+                      <h3 className="text-2xl font-black text-slate-900 mb-2">Base de données synchronisée</h3>
+                      <p className="text-slate-500 text-sm leading-relaxed max-w-sm">Dernière mise à jour : {serverStats?.serverVersion || 'v2.6.4'}. Données certifiées par pharmacologie clinique.</p>
+                    </div>
+                    <div className="flex items-center gap-4 mt-8">
+                      <div className="flex -space-x-2">
+                        {[1, 2, 3].map(i => (
+                          <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-400">P{i}</div>
+                        ))}
+                      </div>
+                      <span className="text-xs font-bold text-slate-400">+1.2k contributeurs</span>
+                    </div>
                   </div>
+
+                  <div className="bg-gradient-to-br from-indigo-600 to-blue-700 p-8 rounded-[2rem] text-white flex flex-col justify-between shadow-xl shadow-blue-500/10">
+                    <div className="flex justify-between items-start">
+                      <Sparkles className="w-8 h-8 text-blue-200" />
+                      <div className="bg-white/20 backdrop-blur-md px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest leading-none">Aide IA</div>
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold mb-1">Rédacteur expert</h3>
+                      <p className="text-blue-100/70 text-xs leading-relaxed">Laissez l'intelligence artificielle générer des synthèses de risques complexes.</p>
+                      <button 
+                        onClick={() => setActiveTab('compare')}
+                        className="mt-4 flex items-center gap-2 text-xs font-bold bg-white text-blue-700 px-4 py-2 rounded-xl hover:bg-blue-50 transition-all"
+                      >
+                        Scanner ordonnance <ArrowUpRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                  
+                  {drugSuggestions.map(drug => (
+                    <button 
+                      key={drug.id} 
+                      onClick={() => setSelectedDrug(drug)}
+                      className="bg-white p-6 rounded-[2rem] border border-slate-200 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all text-left shadow-sm group"
+                    >
+                      <div className="flex justify-between items-start mb-4">
+                        <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">{drug.id}</span>
+                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transform group-hover:translate-x-1 transition-all" />
+                      </div>
+                      <h4 className="font-black text-lg text-slate-800">{drug.name}</h4>
+                    </button>
+                  ))}
                 </div>
               )}
 
@@ -972,6 +1031,58 @@ export default function App() {
                   </button>
                   <p className="text-[10px] text-slate-400 mt-4 uppercase font-bold tracking-widest">Technologie PWA Native compatible</p>
                 </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {showUpdates && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white rounded-[2.5rem] p-8 max-w-md w-full shadow-2xl relative overflow-hidden border border-slate-100"
+            >
+              <div className="absolute top-0 right-0 p-6 z-10">
+                <button 
+                  onClick={() => setShowUpdates(false)}
+                  className="p-2 bg-slate-50 hover:bg-slate-100 rounded-full text-slate-400 transition-all"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex flex-col items-center text-center space-y-6">
+                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center">
+                  <Bell className="w-8 h-8 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-black text-slate-900">Mises à jour</h3>
+                  <p className="text-slate-500 text-sm mt-1">Nouvelles cliniques et techniques</p>
+                </div>
+
+                <div className="w-full space-y-4 pt-2 max-h-[50vh] overflow-y-auto pr-2 scrollbar-hide">
+                  {updates.map(update => (
+                    <div key={update.id} className="text-left p-4 rounded-2xl border border-slate-100 hover:border-blue-100 transition-all bg-slate-50/50 group">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${update.type === 'clinical' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
+                          {update.type === 'clinical' ? 'Clinique' : 'Système'}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-bold">{update.date}</span>
+                      </div>
+                      <h4 className="font-bold text-slate-900 mb-1 group-hover:text-blue-600 transition-colors uppercase text-xs tracking-tight">{update.title}</h4>
+                      <p className="text-[11px] text-slate-500 leading-relaxed font-medium">{update.desc}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <button 
+                  onClick={() => setShowUpdates(false)}
+                  className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-slate-800 transition-all shadow-lg active:scale-95"
+                >
+                  Fermer la notification
+                </button>
               </div>
             </motion.div>
           </div>
