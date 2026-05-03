@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope } from 'lucide-react';
+import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
 import Fuse from 'fuse.js';
 import { MOCK_DRUGS } from './data/mockDrugs';
 import { ANSM_RULES } from './data/ansmRules';
@@ -34,7 +35,12 @@ export default function App() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
+  const [isNative, setIsNative] = useState(false);
   const [showUpdates, setShowUpdates] = useState(false);
+
+  useEffect(() => {
+    setIsNative(Capacitor.isNativePlatform());
+  }, []);
   const [hasNewUpdates, setHasNewUpdates] = useState(false);
   const [updates] = useState([
     { id: 1, date: '1 Mai 2026', title: 'Mise à jour ANSM 2026', desc: 'Intégration des nouvelles règles sur les anticoagulants oraux directs (AOD).', type: 'clinical' },
@@ -312,7 +318,10 @@ export default function App() {
               <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-xl font-black tracking-tight text-slate-900 leading-none" id="app-title">Pharmailaka</h1>
+              <h1 className="text-xl font-black tracking-tight text-slate-900 leading-none flex items-center gap-2" id="app-title">
+                Pharmailaka
+                {isNative && <Smartphone className="w-3.5 h-3.5 text-blue-500" />}
+              </h1>
               <span className="text-[9px] font-bold text-blue-600 uppercase tracking-widest mt-1.5 flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" /> Expertise Clinique & P450
               </span>
@@ -1009,9 +1018,9 @@ export default function App() {
                   <div className="flex items-start gap-4 text-left border-t border-slate-50 pt-4">
                     <div className="w-6 h-6 bg-slate-100 rounded-full flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">2</div>
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-900 uppercase">Android / Chrome</p>
+                      <p className="text-xs font-bold text-slate-900 uppercase">Application Native (Android/iOS)</p>
                       <p className="text-[11px] text-slate-500 leading-snug">
-                        Si le bouton d'installation ne s'affiche pas, ouvrez Pharmailaka en dehors de AI Studio (nouvel onglet) et utilisez le menu Chrome.
+                        Ce projet est maintenant configuré avec <span className="font-semibold text-blue-600">Capacitor</span> pour être transformé en véritable application mobile.
                       </p>
                     </div>
                   </div>
@@ -1029,7 +1038,7 @@ export default function App() {
                   >
                     <Copy className="w-4 h-4" /> Copier l'URL directe
                   </button>
-                  <p className="text-[10px] text-slate-400 mt-4 uppercase font-bold tracking-widest">Technologie PWA Native compatible</p>
+                  <p className="text-[10px] text-slate-400 mt-4 uppercase font-bold tracking-widest text-center">Structure Capacitor Native Prête</p>
                 </div>
               </div>
             </motion.div>
