@@ -34,7 +34,8 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
           // Avoid duplicate mechanisms for the same drug pair
           const alreadyExists = results.some(r => 
             r.mechanism === rule.mechanism && 
-            ((r.targetA === d1.name && r.targetB === d2.name) || (r.targetA === d2.name && r.targetB === d1.name))
+            r.involvedDrugs?.includes(d1.name) && 
+            r.involvedDrugs?.includes(d2.name)
           );
           
           if (!alreadyExists) {
@@ -43,8 +44,9 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
               mechanism: rule.mechanism,
               recommendation: rule.recommendation,
               type: rule.type,
-              targetA: d1.name,
-              targetB: d2.name
+              targetA: rule.targetA,
+              targetB: rule.targetB,
+              involvedDrugs: [d1.name, d2.name]
             });
           }
         }

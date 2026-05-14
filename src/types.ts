@@ -70,4 +70,5 @@ export interface InteractionResult {
   type: 'pharmacocinétique' | 'pharmacodynamique';
   targetA?: string;
   targetB?: string;
+  involvedDrugs?: string[];
 }

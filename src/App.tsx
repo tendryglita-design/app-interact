@@ -408,7 +408,7 @@ export default function App() {
   }, [searchQuery]);
 
   const fuse = useMemo(() => new Fuse(allSearchableEntities, {
-    keys: ['name', 'normalizedName'],
+    keys: ['name', 'normalizedName', 'classes'],
     threshold: 0.3, 
     distance: 100,
     minMatchCharLength: 2, 
@@ -1175,6 +1175,14 @@ export default function App() {
                         <div className="flex gap-3">
                           <Info className="w-5 h-5 text-slate-300 dark:text-slate-700 shrink-0 mt-1" />
                           <div>
+                            <p className="font-bold text-slate-400 dark:text-slate-600 text-[10px] uppercase tracking-widest mb-2 flex items-center gap-2">
+                              {interaction.involvedDrugs?.join(' + ')}
+                              {interaction.targetA && interaction.targetB && (
+                                <span className="text-slate-300 dark:text-slate-700 font-medium">
+                                  triggered via rule: {interaction.targetA} / {interaction.targetB}
+                                </span>
+                              )}
+                            </p>
                             <p className="font-bold text-slate-900 dark:text-slate-100 text-sm mb-1 leading-none uppercase tracking-tight">Mécanisme :</p>
                             <p className="text-slate-600 dark:text-slate-400 italic leading-relaxed text-sm font-medium">{interaction.mechanism}</p>
                           </div>
@@ -1419,6 +1427,28 @@ export default function App() {
                                   <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Mécanisme</span>
                                   {rule.mechanism}
                                 </p>
+                                
+                                <div className="grid grid-cols-2 gap-4">
+                                  <div className="space-y-1">
+                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetA}</span>
+                                    <div className="flex flex-wrap gap-1">
+                                      {drugs.filter(d => d.name.toUpperCase() === rule.targetA.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetA.toUpperCase()))
+                                        .slice(0, 5).map(d => (
+                                          <span key={d.id} className="text-[10px] font-bold text-blue-600 bg-blue-50 dark:bg-blue-900/20 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-800">{d.name}</span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetB}</span>
+                                    <div className="flex flex-wrap gap-1">
+                                      {drugs.filter(d => d.name.toUpperCase() === rule.targetB.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetB.toUpperCase()))
+                                        .slice(0, 5).map(d => (
+                                          <span key={d.id} className="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-800">{d.name}</span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+
                                 <div className="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
                                   <p className="text-xs font-bold text-slate-900 dark:text-white">{rule.recommendation}</p>
                                 </div>
