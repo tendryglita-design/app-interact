@@ -1,4 +1,4 @@
-import { collection, getDocs, doc, setDoc, query, limit, getDocsFromCache, getDocsFromServer } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc, query, limit, getDocsFromCache, writeBatch } from 'firebase/firestore';
 import { db, isBrowserOnline } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrorHandler';
 import { MOCK_DRUGS } from '../data/mockDrugs';
@@ -7,42 +7,52 @@ import { Drug } from '../types';
 
 export const fetchDrugs = async () => {
   try {
-    // If offline, specifically use cache to avoid long timeouts
+    let drugsData: Drug[] = [];
     if (!isBrowserOnline()) {
       const cacheSnapshot = await getDocsFromCache(collection(db, 'drugs'));
-      if (!cacheSnapshot.empty) {
-        return cacheSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Drug[];
-      }
+      drugsData = cacheSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Drug[];
+    } else {
+      const querySnapshot = await getDocs(collection(db, 'drugs'));
+      drugsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Drug[];
     }
-    
-    // Attempt normal fetch (will use cache anyway if server unreachable, but can take time to timeout)
-    const querySnapshot = await getDocs(collection(db, 'drugs'));
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Drug[];
+
+    // Prioritize local data if it's more complete than what's in the cloud
+    if (drugsData.length < MOCK_DRUGS.length) {
+      console.log(`Cloud drugs (${drugsData.length}) < Local drugs (${MOCK_DRUGS.length}). Using local.`);
+      return MOCK_DRUGS;
+    }
+    return drugsData;
   } catch (error) {
-    // If it fails (e.g. cache empty and offline), try one last fallback to mock data
-    console.warn('Fetch drugs failed, returning empty list.', error);
-    return [];
+    console.warn('Fetch drugs failed, returning local data.', error);
+    return MOCK_DRUGS;
   }
 };
 
 export const fetchRules = async () => {
   try {
+    let rulesData: any[] = [];
     if (!isBrowserOnline()) {
       const cacheSnapshot = await getDocsFromCache(collection(db, 'rules'));
-      if (!cacheSnapshot.empty) {
-        return cacheSnapshot.docs.map(doc => doc.data());
-      }
+      rulesData = cacheSnapshot.docs.map(doc => doc.data());
+    } else {
+      const querySnapshot = await getDocs(collection(db, 'rules'));
+      rulesData = querySnapshot.docs.map(doc => doc.data());
     }
-    
-    const querySnapshot = await getDocs(collection(db, 'rules'));
-    return querySnapshot.docs.map(doc => doc.data());
+
+    // Prioritize local data if it's more complete (e.g. 706 vs 82)
+    if (rulesData.length < ANSM_RULES.length) {
+      console.log(`Cloud rules (${rulesData.length}) < Local rules (${ANSM_RULES.length}). Using local.`);
+      return ANSM_RULES;
+    }
+    return rulesData;
   } catch (error) {
-    return [];
+    console.warn('Fetch rules failed, returning local data.', error);
+    return ANSM_RULES;
   }
 };
 
 /**
- * Seeds the database with mock data.
+ * Seeds the database with mock data using batches.
  * @param force If true, it will seed regardless of existing data count.
  */
 export const seedDatabase = async (force = false) => {
@@ -50,34 +60,42 @@ export const seedDatabase = async (force = false) => {
     const drugsRef = collection(db, 'drugs');
     
     if (!force) {
-      console.log('Checking if database seeding is needed (force=false)...');
       const existingDrugs = await getDocs(query(drugsRef, limit(1)));
       if (!existingDrugs.empty) {
-        console.log('Database already contains drug data. Skipping seed.');
-        return;
+        return true;
       }
     }
     
-    console.log(`Starting seeding process (force=${force})...`);
+    console.log(`Starting batched seeding process (Drugs: ${MOCK_DRUGS.length}, Rules: ${ANSM_RULES.length})...`);
     
-    // Seed drugs in parallel for speed
-    const drugPromises = MOCK_DRUGS.map(drug => 
-      setDoc(doc(db, 'drugs', drug.id), drug)
-    );
+    // Batch helper function
+    const runInBatches = async (items: any[], collectionName: string, idPrefix = '') => {
+      const BATCH_SIZE = 400; // Keep it under 500
+      for (let i = 0; i < items.length; i += BATCH_SIZE) {
+        const batch = writeBatch(db);
+        const chunk = items.slice(i, i + BATCH_SIZE);
+        
+        chunk.forEach((item, index) => {
+          const docId = idPrefix ? `${idPrefix}${i + index}` : (item.id || `item_${i + index}`);
+          const docRef = doc(db, collectionName, String(docId));
+          batch.set(docRef, item);
+        });
+        
+        await batch.commit();
+        console.log(`Committed batch for ${collectionName}: ${i} to ${i + chunk.length}`);
+      }
+    };
+
+    // Run drugs seeding
+    await runInBatches(MOCK_DRUGS, 'drugs');
     
-    // Seed rules in parallel
-    const rulePromises = ANSM_RULES.map((rule, i) => 
-      setDoc(doc(db, 'rules', `rule_${i}`), rule)
-    );
+    // Run rules seeding
+    await runInBatches(ANSM_RULES, 'rules', 'rule_');
     
-    await Promise.all([...drugPromises, ...rulePromises]);
-    console.log('✅ Database seeded successfully with parallel writes.');
+    console.log('✅ Batched seeding completed successfully.');
     return true;
   } catch (error) {
-    console.error('❌ Error during database seeding:', error);
-    if (error instanceof Error && error.message.includes('permission-denied')) {
-      console.warn('Seeding failed: Check Firestore security rules.');
-    }
+    console.error('❌ Seeding process failed:', error);
     return false;
   }
 };

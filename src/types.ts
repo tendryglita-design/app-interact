@@ -68,4 +68,6 @@ export interface InteractionResult {
   recommendation: string;
   cypName?: CytoType;
   type: 'pharmacocinétique' | 'pharmacodynamique';
+  targetA?: string;
+  targetB?: string;
 }

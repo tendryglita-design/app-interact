@@ -16,19 +16,37 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
       const d2 = drugList[j];
 
       allRules.forEach(rule => {
-        const match1 = (d1.name.toUpperCase() === rule.targetA || d1.classes.includes(rule.targetA)) &&
-                       (d2.name.toUpperCase() === rule.targetB || d2.classes.includes(rule.targetB));
+        const tA = rule.targetA.toUpperCase();
+        const tB = rule.targetB.toUpperCase();
         
-        const match2 = (d2.name.toUpperCase() === rule.targetA || d2.classes.includes(rule.targetA)) &&
-                       (d1.name.toUpperCase() === rule.targetB || d1.classes.includes(rule.targetB));
+        const d1Name = d1.name.toUpperCase();
+        const d2Name = d2.name.toUpperCase();
+        const d1Classes = d1.classes.map(c => c.toUpperCase());
+        const d2Classes = d2.classes.map(c => c.toUpperCase());
+
+        const match1 = (d1Name === tA || d1Classes.includes(tA)) &&
+                       (d2Name === tB || d2Classes.includes(tB));
+        
+        const match2 = (d2Name === tA || d2Classes.includes(tA)) &&
+                       (d1Name === tB || d1Classes.includes(tB));
 
         if (match1 || match2) {
-          results.push({
-            constraintLevel: rule.level,
-            mechanism: rule.mechanism,
-            recommendation: rule.recommendation,
-            type: rule.type
-          });
+          // Avoid duplicate mechanisms for the same drug pair
+          const alreadyExists = results.some(r => 
+            r.mechanism === rule.mechanism && 
+            ((r.targetA === d1.name && r.targetB === d2.name) || (r.targetA === d2.name && r.targetB === d1.name))
+          );
+          
+          if (!alreadyExists) {
+            results.push({
+              constraintLevel: rule.level,
+              mechanism: rule.mechanism,
+              recommendation: rule.recommendation,
+              type: rule.type,
+              targetA: d1.name,
+              targetB: d2.name
+            });
+          }
         }
       });
     }
