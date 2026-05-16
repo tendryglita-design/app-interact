@@ -11,7 +11,7 @@ import { Drug, InteractionResult, Severity, Role, ConstraintLevel } from './type
 import { analyzeInteractions } from './services/cypEngine';
 import { fetchDrugs, fetchRules, seedDatabase, saveDrug } from './services/dbService';
 import { testFirestoreConnection, auth } from './lib/firebase';
-import { discoverDrugProfile, analyzeInteractionsWithAI } from './services/geminiService';
+import { analyzeInteractionsWithAI } from './services/geminiService';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'search' | 'compare' | 'glossary' | 'interactions'>('search');
@@ -26,12 +26,9 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [serverStats, setServerStats] = useState<{ activeUsers: number; serverVersion: string; syncStatus?: string; sources?: string[] } | null>(null);
 
-  // AI Discovery States
-  const [aiDiscoveredDrug, setAiDiscoveredDrug] = useState<Partial<Drug> | null>(null);
-  const [isDiscovering, setIsDiscovering] = useState(false);
+  // AI Analysis States
   const [aiInteractions, setAiInteractions] = useState<InteractionResult[]>([]);
   const [isAnalyzingAI, setIsAnalyzingAI] = useState(false);
-  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
 
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -176,9 +173,16 @@ export default function App() {
         fetchRules()
       ]);
       
-      // Update state with cloud data, but only if they are not empty (handled by fetch fallbacks now)
-      setDrugs(cloudDrugs);
-      setRules(cloudRules as any[]);
+      // Sanitization: Remove "inexistant" or faulty entries immediately
+      const cleanDrugs = cloudDrugs.filter(d => d.name && !d.name.toLowerCase().includes('inexistant'));
+      const cleanRules = (cloudRules as any[]).filter(r => 
+        r.targetA && r.targetB && 
+        !r.targetA.toLowerCase().includes('inexistant') && 
+        !r.targetB.toLowerCase().includes('inexistant')
+      );
+
+      setDrugs(cleanDrugs);
+      setRules(cleanRules);
       
       setDbStatus(isOnline ? 'connected' : 'syncing');
     } catch (error) {
@@ -227,86 +231,6 @@ export default function App() {
 
   const [isAiConfigured, setIsAiConfigured] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    const checkAi = async () => {
-      try {
-        // Strategy for origin detection:
-        // 1. VITE_APP_URL if defined
-        // 2. window.location.origin if it looks like a real server
-        // 3. Fallback to current origin for standard web
-        let apiBase = import.meta.env.VITE_APP_URL || '';
-        
-        if (!apiBase && typeof window !== 'undefined') {
-          const origin = window.location.origin;
-          // If on mobile/capacitor, origin might be localhost or capacitor://
-          // If on web preview, origin is the .run.app URL
-          if (origin.startsWith('http') && !origin.includes('localhost:3000')) {
-             apiBase = origin;
-          }
-        }
-        
-        const baseUrl = apiBase.replace(/\/$/, '');
-        const healthUrl = baseUrl ? `${baseUrl}/api/ai/health` : '/api/ai/health';
-        
-        console.log("AI System Check:", healthUrl);
-        
-        const res = await fetch(healthUrl);
-        if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-        
-        const data = await res.json();
-        setIsAiConfigured(data.hasKey);
-        
-        if (data.mode === 'proxy' && data.hasKey) {
-           console.log("AI Proxy is operational via:", baseUrl || 'default origin');
-        }
-      } catch (e) {
-        console.warn("AI Health check failed from this device:", e);
-        // On mobile, if we can't reach the server, it's a config issue
-        setIsAiConfigured(false);
-      }
-    };
-    checkAi();
-  }, []);
-
-  const handleAIDiscovery = async () => {
-    if (!searchQuery) return;
-    if (!isOnline) {
-      setDiscoveryError("La recherche IA nécessite une connexion internet.");
-      return;
-    }
-    setIsDiscovering(true);
-    setDiscoveryError(null);
-    setAiDiscoveredDrug(null);
-    
-    try {
-      const profileResult = await discoverDrugProfile(searchQuery);
-      if (profileResult) {
-        setAiDiscoveredDrug(profileResult);
-      } else {
-        setDiscoveryError("L'IA n'a pas pu identifier cette molécule. Assurez-vous d'avoir entré un nom de médicament valide.");
-      }
-    } catch (err: any) {
-      console.error("Discovery trigger error:", err);
-      setDiscoveryError(`Erreur IA : ${err.message || "Problème de connexion"}`);
-    }
-    setIsDiscovering(false);
-  };
-
-  const handleSaveDiscoveredDrug = async () => {
-    if (!aiDiscoveredDrug) return;
-    if (!isOnline) {
-      alert("L'enregistrement nécessite une connexion internet.");
-      return;
-    }
-    const success = await saveDrug(aiDiscoveredDrug as Drug);
-    if (success) {
-      setDrugs([...drugs, aiDiscoveredDrug as Drug]);
-      setSelectedDrug(aiDiscoveredDrug as Drug);
-      setAiDiscoveredDrug(null);
-      setSearchQuery('');
-    }
-  };
-
   const handleAIAnalysis = async () => {
     if (prescription.length < 2) return;
     if (!isOnline) {
@@ -335,35 +259,29 @@ export default function App() {
     
     // 1. Add real drugs first (molecules)
     drugs.forEach(d => {
-      namesMap.set(d.name.toLowerCase().trim(), { formatted: d.name, type: 'drug' });
+      if (d.name && !d.name.toLowerCase().includes('inexistant')) {
+        namesMap.set(d.name.toLowerCase().trim(), { formatted: d.name, type: 'drug' });
+      }
     });
 
     // 2. Add targets from rules (categories or substances not in primary list)
-    // We only add them if they look like molecules (not categories) to avoid confusion
-    // Generally, if it's in the rules and not in our drugs list, we try to see if it's a specific substance
     rules.forEach(r => {
       [r.targetA, r.targetB].forEach(name => {
-        if (!name) return;
+        if (!name || name.toLowerCase().includes('inexistant')) return;
         const lower = name.toLowerCase().trim();
         
-        // If it's already exactly in namesMap, skip
         if (namesMap.has(lower)) return;
 
-        // Special case: Avoid adding if it's a substring of an existing drug name (e.g. "Fer" vs "Fer (sels de)")
-        // but only if it's very similar
         let isRedundant = false;
         namesMap.forEach((val, key) => {
           if (key.includes(lower) && Math.abs(key.length - lower.length) < 15) isRedundant = true;
           if (lower.includes(key) && Math.abs(lower.length - key.length) < 15) isRedundant = true;
         });
 
-        // Heuristic to detect categories vs molecules: 
-        // Categories usually have "S", plural form, or multiple words
-        // We still keep them but mark as category
         if (!isRedundant) {
           namesMap.set(lower, { 
             formatted: name.charAt(0).toUpperCase() + name.slice(1), 
-            type: 'category' // Defaults to category if not in drugs list
+            type: 'category' 
           });
         }
       });
@@ -396,8 +314,7 @@ export default function App() {
           interactions: [],
           entityType: 'category' as const
         };
-      })
-      .filter(item => item.entityType === 'drug'); // AS REQUESTED: Only show real drugs to avoid confusion with classes
+      });
   }, [drugs, rules]);
 
   // Debounce search query for expensive Fuse operations
@@ -408,8 +325,12 @@ export default function App() {
   }, [searchQuery]);
 
   const fuse = useMemo(() => new Fuse(allSearchableEntities, {
-    keys: ['name', 'normalizedName', 'classes'],
-    threshold: 0.3, 
+    keys: [
+      { name: 'name', weight: 1.0 },
+      { name: 'normalizedName', weight: 0.8 },
+      { name: 'classes', weight: 0.7 }
+    ],
+    threshold: 0.35, 
     distance: 100,
     minMatchCharLength: 2, 
     ignoreLocation: true,
@@ -424,26 +345,22 @@ export default function App() {
     
     // Custom Sort: 
     // 1. Exact matches / Highest relevance score first
+    // 2. Real drugs (molecules) slightly preferred if scores are identical
     return results.sort((a, b) => {
-      // Small score is better in Fuse
       const scoreA = a.score || 0;
       const scoreB = b.score || 0;
+      if (Math.abs(scoreA - scoreB) < 0.05) {
+        const typeA = (a.item as any).entityType;
+        const typeB = (b.item as any).entityType;
+        if (typeA === 'drug' && typeB !== 'drug') return -1;
+        if (typeB === 'drug' && typeA !== 'drug') return 1;
+      }
       return scoreA - scoreB;
     }).map(r => r.item).slice(0, 25);
   }, [debouncedSearchQuery, fuse]);
 
-  useEffect(() => {
-    // Auto-discovery: If local search finds nothing after a delay
-    // and input is significant, try smart discovery
-    const timer = setTimeout(() => {
-      if (searchQuery.length >= 3 && filteredDrugs.length === 0 && !selectedDrug && !isDiscovering && !aiDiscoveredDrug) {
-        handleAIDiscovery();
-      }
-    }, 1200); // Wait 1.2s after typing stops
-
-    return () => clearTimeout(timer);
-  }, [searchQuery, filteredDrugs.length, isDiscovering, aiDiscoveredDrug, selectedDrug]);
-
+  /* AI Discovery and Analysis - Disabled as requested */
+  
   const drugSuggestions = useMemo(() => {
     // Show a few random or common drugs when no search is active
     return drugs.slice(0, 5);
@@ -547,20 +464,20 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen ${isDarkMode ? 'dark bg-slate-950' : 'bg-white'} font-sans text-slate-800 dark:text-slate-100 select-none selection:bg-blue-100 transition-colors duration-300`}>
+    <div className={`h-full flex flex-col ${isDarkMode ? 'dark bg-slate-950' : 'bg-white'} font-sans text-slate-800 dark:text-slate-100 transition-colors duration-300`}>
       {/* Header - Minimalist */}
-      <header className="bg-white/95 dark:bg-slate-900/98 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800 sticky top-0 z-40 px-4 py-3 sm:px-6 safe-area-inset-top shadow-[0_1px_3px_rgba(0,0,0,0.02)] dark:shadow-none">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="bg-blue-600 dark:bg-blue-500 p-2.5 rounded-2xl shadow-lg shadow-blue-600/20 dark:shadow-blue-500/10 overflow-hidden w-11 h-11 flex items-center justify-center group relative">
+      <header className="bg-white/95 dark:bg-slate-900/98 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800 sticky top-0 z-40 px-4 pt-3 pb-3 sm:px-6 safe-top shadow-[0_1px_3px_rgba(0,0,0,0.02)] dark:shadow-none shrink-0">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="bg-blue-600 dark:bg-blue-500 p-2 rounded-2xl shadow-lg shadow-blue-600/20 dark:shadow-blue-500/10 w-10 h-10 flex items-center justify-center group relative shrink-0">
               <Microscope className="w-5 h-5 text-white transition-transform group-hover:scale-110" />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-none flex items-center gap-2" id="app-title">
+              <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-none flex items-center gap-2" id="app-title">
                 Pharmailaka
                 {isNative && <Smartphone className="w-3.5 h-3.5 text-blue-500" />}
               </h1>
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mt-1.5 flex items-center gap-1">
+              <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1">
                 Pharmaco-Expertise
               </span>
             </div>
@@ -623,39 +540,7 @@ export default function App() {
             )}
           </div>
         </div>
-
-        
-        {/* Mobile Nav */}
-        <div className="lg:hidden mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-center">
-          <nav className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl text-xs font-semibold w-full max-w-sm border border-slate-200/50 dark:border-slate-700/50">
-            <button 
-              onClick={() => setActiveTab('search')}
-              className={`flex-1 py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${activeTab === 'search' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}
-            >
-              <Search className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Consultation</span>
-            </button>
-            <button 
-              onClick={() => setActiveTab('compare')}
-              className={`flex-1 py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${activeTab === 'compare' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}
-            >
-              <Activity className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Ordonnance</span>
-            </button>
-            <button 
-              onClick={() => setActiveTab('interactions')}
-              className={`flex-1 py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${activeTab === 'interactions' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Risques</span>
-            </button>
-            <button 
-              onClick={() => setActiveTab('glossary')}
-              className={`flex-1 py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 ${activeTab === 'glossary' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}
-            >
-              <BookOpen className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Glossaire</span>
-            </button>
-          </nav>
-        </div>
       </header>
-
 
       {/* Offline Notice - Native App Feel */}
       {!isOnline && (
@@ -665,7 +550,8 @@ export default function App() {
         </div>
       )}
 
-      <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-24">
+      <div className="flex-1 scroll-container">
+        <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-24">
         <AnimatePresence mode="wait">
           {activeTab === 'search' ? (
             <motion.div 
@@ -729,102 +615,11 @@ export default function App() {
                       <p className="text-slate-400 text-[10px] font-medium uppercase tracking-tight">Cliquer pour voir le détail</p>
                     </div>
                   </div>
-
-                  <div className="bg-slate-900 dark:bg-slate-800/80 p-6 rounded-3xl border border-transparent flex items-center gap-4 group cursor-pointer hover:border-blue-500/30 transition-all shadow-xl" onClick={() => setActiveTab('compare')}>
-                    <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
-                      <Sparkles className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-white">Analyse Polymorphique</h3>
-                      <p className="text-slate-500 text-[10px] font-medium uppercase tracking-tight">Configuration des CYP patients</p>
-                    </div>
-                  </div>
                 </div>
               )}
 
               {searchQuery && !selectedDrug && (
                 <div className="grid gap-6" id="search-results">
-                  {/* Smart Identification Section */}
-                  {(isDiscovering || aiDiscoveredDrug || discoveryError) && (
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 px-2">
-                        <Sparkles className="w-4 h-4 text-blue-500" />
-                        <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Identification Intelligente</h4>
-                      </div>
-                      
-                      {isDiscovering && (
-                        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 rounded-3xl text-center">
-                          <RefreshCw className="w-6 h-6 text-blue-500 animate-spin mx-auto mb-3" />
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Reconnaissance de molécule...</p>
-                        </div>
-                      )}
-
-                      {discoveryError && (
-                        <div className="bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 p-4 rounded-xl text-[10px] uppercase font-black tracking-widest text-center border border-red-100 dark:border-red-900/30">
-                          Profil inexistant dans le référentiel expert
-                        </div>
-                      )}
-
-                      {aiDiscoveredDrug && (
-                        <motion.div 
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          className="bg-gradient-to-br from-blue-600 to-indigo-700 dark:from-blue-600 dark:to-blue-800 rounded-3xl p-6 shadow-xl relative overflow-hidden"
-                        >
-                          <div className="absolute top-0 right-0 p-3 opacity-20">
-                             <Sparkles className="w-12 h-12 text-white" />
-                          </div>
-                          
-                          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 relative z-10">
-                            <div>
-                              <h4 className="text-xl font-black text-white break-words">{aiDiscoveredDrug.name}</h4>
-                              <p className="text-[10px] text-blue-100 italic mt-1 uppercase tracking-wider font-bold">Profil Génomique Identifié</p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button 
-                                onClick={() => addToPrescription(aiDiscoveredDrug as Drug)}
-                                className="bg-white text-blue-600 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-50 flex items-center gap-2 shadow-lg transition-all active:scale-95"
-                              >
-                                <Plus className="w-3.5 h-3.5 font-black" /> Prescrire
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 relative z-10">
-                            <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10">
-                              <span className="text-[9px] font-black text-blue-100 uppercase tracking-widest">Substrat</span>
-                              <div className="flex flex-wrap gap-1 mt-2">
-                                {aiDiscoveredDrug.interactions?.filter(i => i.role === Role.SUBSTRATE).map((i, idx) => (
-                                  <span key={idx} className="bg-white/20 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">{i.cypName}</span>
-                                ))}
-                                {aiDiscoveredDrug.interactions?.filter(i => i.role === Role.SUBSTRATE).length === 0 && <span className="text-white/40 text-[10px]">Indéterminé</span>}
-                              </div>
-                            </div>
-                            <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10">
-                              <span className="text-[9px] font-black text-blue-100 uppercase tracking-widest">Inhibition</span>
-                              <div className="flex flex-wrap gap-1 mt-2">
-                                {aiDiscoveredDrug.interactions?.filter(i => i.role === Role.INHIBITOR).map((i, idx) => (
-                                  <span key={idx} className="bg-red-400/30 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg border border-red-400/30">{i.cypName}</span>
-                                ))}
-                                {aiDiscoveredDrug.interactions?.filter(i => i.role === Role.INHIBITOR).length === 0 && <span className="text-white/40 text-[10px]">Aucune</span>}
-                              </div>
-                            </div>
-                            <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10">
-                              <span className="text-[9px] font-black text-blue-100 uppercase tracking-widest">Induction</span>
-                              <div className="flex flex-wrap gap-1 mt-2">
-                                {aiDiscoveredDrug.interactions?.filter(i => i.role === Role.INDUCER).map((i, idx) => (
-                                  <span key={idx} className="bg-indigo-400/30 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg border border-indigo-400/30">{i.cypName}</span>
-                                ))}
-                                {aiDiscoveredDrug.interactions?.filter(i => i.role === Role.INDUCER).length === 0 && <span className="text-white/40 text-[10px]">Aucune</span>}
-                              </div>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Principal Results Section */}
                   <div className="space-y-4">
       {/* Search Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2 mb-4">
@@ -873,20 +668,14 @@ export default function App() {
                           </div>
                         ))}
                       </div>
-                    ) : !isDiscovering && !aiDiscoveredDrug && !discoveryError ? (
+                    ) : (
                       <div className="text-center py-20 text-slate-500 bg-white dark:bg-slate-900 rounded-[3rem] border border-dashed border-slate-200 dark:border-slate-800 shadow-inner">
                         <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
                           <Search className="w-6 h-6 text-slate-200" />
                         </div>
-                        <p className="font-black text-lg text-slate-900 dark:text-slate-100">Molécule non indexée localement.</p>
-                        <p className="text-xs mt-2 text-slate-400 max-w-[200px] mx-auto uppercase tracking-widest font-bold">L'expert clinique recherche un profil génomique...</p>
+                        <p className="font-black text-lg text-slate-900 dark:text-slate-100">Aucun résultat trouvé.</p>
+                        <p className="text-xs mt-2 text-slate-400 max-w-[200px] mx-auto uppercase tracking-widest font-bold">Vérifiez l'orthographe ou essayez un autre nom.</p>
                       </div>
-                    ) : (
-                      filteredDrugs.length === 0 && (
-                        <div className="text-center py-10 opacity-20">
-                          <p className="text-[10px] font-black uppercase tracking-[0.3em]">Fin des résultats locaux</p>
-                        </div>
-                      )
                     )}
                   </div>
                 </div>
@@ -897,7 +686,6 @@ export default function App() {
                    initial={{ opacity: 0, y: 10 }}
                    animate={{ opacity: 1, y: 0 }}
                    className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
-                   id="drug-profile"
                 >
                   <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
                     <div>
@@ -916,35 +704,35 @@ export default function App() {
                       </button>
                     </div>
                   </div>
-                  <div className="p-6 space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-6">
-                          <div>
-                             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3 flex items-center gap-2">
-                                <Activity className="w-3.5 h-3.5" /> Profil Enzymatique
-                             </h4>
-                             <div className="h-48 w-full bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 flex items-center justify-center">
-                                {selectedDrug.interactions.length > 0 ? (
-                                   <ResponsiveContainer width="100%" height="100%">
-                                      <RadarChart cx="50%" cy="50%" outerRadius="70%" data={[
-                                         { subject: 'CYP3A4', A: selectedDrug.interactions.some(i => i.cypName?.includes('3A4')) ? 100 : 20 },
-                                         { subject: 'CYP2D6', A: selectedDrug.interactions.some(i => i.cypName?.includes('2D6')) ? 100 : 20 },
-                                         { subject: 'CYP2C9', A: selectedDrug.interactions.some(i => i.cypName?.includes('2C9')) ? 100 : 20 },
-                                         { subject: 'CYP2C19', A: selectedDrug.interactions.some(i => i.cypName?.includes('2C19')) ? 100 : 20 },
-                                         { subject: 'P-gp', A: selectedDrug.interactions.some(i => i.cypName === 'PGP') ? 100 : 20 },
-                                      ]}>
-                                         <PolarGrid stroke="#e2e8f0" />
-                                         <PolarAngleAxis dataKey="subject" tick={{ fontSize: 8, fontWeight: 'bold', fill: '#94a3b8' }} />
-                                         <Radar name="Affinité" dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} />
-                                      </RadarChart>
-                                   </ResponsiveContainer>
-                                ) : (
-                                   <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest italic">Données pharmacocinétiques restreintes</p>
-                                )}
-                             </div>
+                    <div className="p-6 space-y-8">
+                    {/* Category Details View */}
+                    {(selectedDrug as any).entityType === 'category' && (
+                       <div className="bg-blue-50/30 dark:bg-slate-800/40 p-5 rounded-3xl border border-blue-100 dark:border-slate-800">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-4 flex items-center gap-2">
+                             <Database className="w-4 h-4" /> Molécules rattachées au référentiel
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                             {drugs.filter(d => 
+                                d.classes.some(c => c.toUpperCase().includes(selectedDrug.name.toUpperCase()) || selectedDrug.name.toUpperCase().includes(c.toUpperCase()))
+                             ).length > 0 ? (
+                                drugs.filter(d => 
+                                   d.classes.some(c => c.toUpperCase().includes(selectedDrug.name.toUpperCase()) || selectedDrug.name.toUpperCase().includes(c.toUpperCase()))
+                                ).map(mole => (
+                                   <div key={mole.id} className="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                                      <span className="text-xs font-bold dark:text-slate-200">{mole.name}</span>
+                                      <button onClick={() => addToPrescription(mole)} className="text-blue-600 hover:bg-blue-50 p-1 rounded-lg">
+                                         <Plus className="w-4 h-4" />
+                                      </button>
+                                   </div>
+                                ))
+                             ) : (
+                                <p className="text-[10px] text-slate-400 italic">Aucune molécule directe trouvée pour cette classe. Utilisez le scanner pour recherche approfondie.</p>
+                             )}
                           </div>
                        </div>
+                    )}
 
+                    <div className="grid grid-cols-1 gap-8">
                        <div className="grid grid-cols-1 gap-6">
                         <div className="space-y-3">
                           <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-300 dark:text-slate-600">Métabolisme</h4>
@@ -993,14 +781,25 @@ export default function App() {
               exit={{ opacity: 0, x: -20 }}
               className="space-y-8"
             >
-              <div className="bg-white dark:bg-slate-900/50 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
-                <div className="flex items-center justify-between mb-8">
-                  <h3 className="text-lg font-bold flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-blue-600" />
-                    Ordonnance active
-                  </h3>
-                  <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">{prescription.length} molécules</p>
-                </div>
+              <div className="space-y-6">
+                  <div className="bg-white dark:bg-slate-900/50 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+                    <div className="flex items-center justify-between mb-8">
+                      <h3 className="text-lg font-bold flex items-center gap-2">
+                        <Activity className="w-5 h-5 text-blue-600" />
+                        Ordonnance active
+                      </h3>
+                      <div className="flex items-center gap-3">
+                        <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">{prescription.length} molécules</p>
+                        {prescription.length > 0 && (
+                          <button 
+                            onClick={() => setPrescription([])}
+                            className="text-[9px] font-black text-red-500 uppercase tracking-widest hover:bg-red-50 px-2 py-1 rounded-lg"
+                          >
+                            Vider
+                          </button>
+                        )}
+                      </div>
+                    </div>
                 
                 {prescription.length === 0 ? (
                   <div className="text-center py-8 border-2 border-dashed border-slate-100 rounded-2xl">
@@ -1187,6 +986,27 @@ export default function App() {
                             <p className="text-slate-600 dark:text-slate-400 italic leading-relaxed text-sm font-medium">{interaction.mechanism}</p>
                           </div>
                         </div>
+                        
+                        {/* Concordance Moléculaire list */}
+                        {(interaction.targetA || interaction.targetB) && (
+                           <div className="bg-slate-50 dark:bg-slate-800/40 p-3 rounded-2xl border border-slate-100 dark:border-slate-800">
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Molécules concernées (Concordance)</p>
+                              <div className="flex flex-wrap gap-2">
+                                 {prescription.filter(d => 
+                                   (interaction.targetA && (d.name.toUpperCase() === interaction.targetA.toUpperCase() || d.classes.some(c => c.toUpperCase().includes(interaction.targetA!.toUpperCase()) || interaction.targetA!.toUpperCase().includes(c.toUpperCase())))) ||
+                                   (interaction.targetB && (d.name.toUpperCase() === interaction.targetB.toUpperCase() || d.classes.some(c => c.toUpperCase().includes(interaction.targetB!.toUpperCase()) || interaction.targetB!.toUpperCase().includes(c.toUpperCase()))))
+                                 ).map(mol => (
+                                   <div key={mol.id} className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg">
+                                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">{mol.name}</span>
+                                      <span className="text-[8px] font-black uppercase text-slate-400 px-1.5 py-0.5 rounded-md bg-slate-50 dark:bg-slate-800">
+                                         {interaction.targetA && (mol.name.toUpperCase() === interaction.targetA.toUpperCase() || mol.classes.some(c => c.toUpperCase() === interaction.targetA!.toUpperCase())) ? 'Direct' : 'Groupe'}
+                                      </span>
+                                   </div>
+                                 ))}
+                              </div>
+                           </div>
+                        )}
+
                         <div className={`p-4 rounded-2xl border transition-colors ${
                           (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'bg-red-50/50 dark:bg-red-950/10 border-red-100 dark:border-red-900/20' : 
                           (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'bg-orange-50/50 dark:bg-orange-950/10 border-orange-100 dark:border-orange-900/20' :
@@ -1231,6 +1051,7 @@ export default function App() {
                   </div>
                 </div>
               ) : null}
+              </div>
             </motion.div>
           ) : activeTab === 'interactions' ? (
             <motion.div 
@@ -1693,8 +1514,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Footer / Disclaimer */}
-      <footer className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 py-10 px-4">
+      <footer className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 py-10 px-4 mb-20 lg:mb-0">
         <div className="max-w-5xl mx-auto flex flex-col items-center text-center space-y-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-blue-600" />
@@ -1708,6 +1528,41 @@ export default function App() {
           </div>
         </div>
       </footer>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] safe-bottom bg-white/90 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 py-2">
+        <nav className="max-w-md mx-auto flex items-center justify-around gap-1 p-1">
+          <button 
+            onClick={() => setActiveTab('search')}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'search' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+          >
+            <Search className={`w-5 h-5 mb-1 ${activeTab === 'search' ? 'fill-blue-600/10' : ''}`} />
+            <span className="text-[9px] font-black uppercase tracking-tighter">Consult</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('compare')}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'compare' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+          >
+            <Activity className={`w-5 h-5 mb-1 ${activeTab === 'compare' ? 'fill-blue-600/10' : ''}`} />
+            <span className="text-[9px] font-black uppercase tracking-tighter">Prescrire</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('interactions')}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'interactions' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+          >
+            <AlertTriangle className={`w-5 h-5 mb-1 ${activeTab === 'interactions' ? 'fill-blue-600/10' : ''}`} />
+            <span className="text-[9px] font-black uppercase tracking-tighter">Risques</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('glossary')}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'glossary' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+          >
+            <BookOpen className={`w-5 h-5 mb-1 ${activeTab === 'glossary' ? 'fill-blue-600/10' : ''}`} />
+            <span className="text-[9px] font-black uppercase tracking-tighter">Lexique</span>
+          </button>
+        </nav>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 {
   "name": "Pharmailaka",
-  "description": "Analyseur expert des interactions médicamenteuses cliniques (ANSM/HUG) avec profilage métabolique CYP450 et assistance IA.",
+  "description": "Analyseur expert des interactions médicamenteuses cliniques (ANSM/HUG) et assistance IA.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

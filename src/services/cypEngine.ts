@@ -16,19 +16,25 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
       const d2 = drugList[j];
 
       allRules.forEach(rule => {
-        const tA = rule.targetA.toUpperCase();
-        const tB = rule.targetB.toUpperCase();
+        const tA = rule.targetA.toUpperCase().trim();
+        const tB = rule.targetB.toUpperCase().trim();
         
-        const d1Name = d1.name.toUpperCase();
-        const d2Name = d2.name.toUpperCase();
-        const d1Classes = d1.classes.map(c => c.toUpperCase());
-        const d2Classes = d2.classes.map(c => c.toUpperCase());
+        const d1Name = d1.name.toUpperCase().trim();
+        const d2Name = d2.name.toUpperCase().trim();
+        const d1Classes = d1.classes.map(c => c.toUpperCase().trim());
+        const d2Classes = d2.classes.map(c => c.toUpperCase().trim());
 
-        const match1 = (d1Name === tA || d1Classes.includes(tA)) &&
-                       (d2Name === tB || d2Classes.includes(tB));
-        
-        const match2 = (d2Name === tA || d2Classes.includes(tA)) &&
-                       (d1Name === tB || d1Classes.includes(tB));
+        // Flexible match: Exact name OR class list contains the target 
+        // OR target is a significant substring of one of the classes (concordance)
+        const isMatch = (name: string, classes: string[], target: string) => {
+          if (name === target) return true;
+          if (classes.includes(target)) return true;
+          // Check if target is part of a class name (e.g. "ANTICOAGULANTS ORAUX" matches "ANTICOAGULANTS ORAUX (AOD)")
+          return classes.some(c => c.includes(target) || target.includes(c));
+        };
+
+        const match1 = isMatch(d1Name, d1Classes, tA) && isMatch(d2Name, d2Classes, tB);
+        const match2 = isMatch(d2Name, d2Classes, tA) && isMatch(d1Name, d1Classes, tB);
 
         if (match1 || match2) {
           // Avoid duplicate mechanisms for the same drug pair
