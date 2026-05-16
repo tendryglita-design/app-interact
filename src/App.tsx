@@ -1,10 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Moon, Sun, Star, Camera, FileText, Pill, LayoutGrid, Printer, FileDown, PieChart as PieIcon } from 'lucide-react';
+import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import Fuse from 'fuse.js';
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
 import { MOCK_DRUGS } from './data/mockDrugs';
 import { ANSM_RULES } from './data/ansmRules';
 import { Drug, InteractionResult, Severity, Role, ConstraintLevel } from './types';
@@ -37,30 +36,18 @@ export default function App() {
   const [isNative, setIsNative] = useState(false);
   const [showUpdates, setShowUpdates] = useState(false);
   const [expandedRule, setExpandedRule] = useState<number | null>(null);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>(JSON.parse(localStorage.getItem('pharmailaka_favorites') || '[]'));
+  const [favorites, setFavorites] = useState<string[]>(JSON.parse(localStorage.getItem('app_favorites') || '[]'));
   const [isScanning, setIsScanning] = useState(false);
   const [searchFilter, setSearchFilter] = useState<'all' | 'drug' | 'category'>('all');
+  const [displayLimit, setDisplayLimit] = useState(50);
   
   useEffect(() => {
     setIsNative(Capacitor.isNativePlatform());
-    const savedTheme = localStorage.getItem('pharmailaka_theme');
-    if (savedTheme === 'dark') setIsDarkMode(true);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('pharmailaka_favorites', JSON.stringify(favorites));
+    localStorage.setItem('app_favorites', JSON.stringify(favorites));
   }, [favorites]);
-
-  useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('pharmailaka_theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('pharmailaka_theme', 'light');
-    }
-  }, [isDarkMode]);
 
   const toggleFavorite = (drugName: string) => {
     setFavorites(prev => 
@@ -118,7 +105,7 @@ export default function App() {
 
   const handleShare = async () => {
     const shareData = {
-      title: 'Pharmailaka',
+      title: 'Expert Interactions',
       text: 'Analyseur expert des interactions médicamenteuses cliniques.',
       url: window.location.origin
     };
@@ -179,7 +166,11 @@ export default function App() {
         r.targetA && r.targetB && 
         !r.targetA.toLowerCase().includes('inexistant') && 
         !r.targetB.toLowerCase().includes('inexistant')
-      );
+      ).map(r => ({
+        ...r,
+        tA: r.targetA.toUpperCase().trim(),
+        tB: r.targetB.toUpperCase().trim()
+      }));
 
       setDrugs(cleanDrugs);
       setRules(cleanRules);
@@ -270,20 +261,13 @@ export default function App() {
         if (!name || name.toLowerCase().includes('inexistant')) return;
         const lower = name.toLowerCase().trim();
         
+        // O(1) check is sufficient, Fuse handles fuzzy matching during search
         if (namesMap.has(lower)) return;
 
-        let isRedundant = false;
-        namesMap.forEach((val, key) => {
-          if (key.includes(lower) && Math.abs(key.length - lower.length) < 15) isRedundant = true;
-          if (lower.includes(key) && Math.abs(lower.length - key.length) < 15) isRedundant = true;
+        namesMap.set(lower, { 
+          formatted: name.charAt(0).toUpperCase() + name.slice(1), 
+          type: 'category' 
         });
-
-        if (!isRedundant) {
-          namesMap.set(lower, { 
-            formatted: name.charAt(0).toUpperCase() + name.slice(1), 
-            type: 'category' 
-          });
-        }
       });
     });
 
@@ -398,23 +382,6 @@ export default function App() {
     return Object.entries(classGroups).filter(([_, list]) => list.length > 1);
   }, [prescription]);
 
-  const severityStats = useMemo(() => {
-    const stats = [
-      { name: 'Faible', value: interactions.filter(i => i.severity === Severity.LOW).length, color: '#94a3b8' },
-      { name: 'Modéré', value: interactions.filter(i => i.severity === Severity.MODERATE).length, color: '#3b82f6' },
-      { name: 'Élevé', value: interactions.filter(i => i.severity === Severity.HIGH).length, color: '#ef4444' },
-    ];
-    return stats.filter(s => s.value > 0);
-  }, [interactions]);
-
-  const getSafetyScore = () => {
-    if (prescription.length === 0) return 100;
-    const highRisk = interactions.filter(i => i.severity === Severity.HIGH).length;
-    const medRisk = interactions.filter(i => i.severity === Severity.MODERATE).length;
-    const score = 100 - (highRisk * 25) - (medRisk * 10);
-    return Math.max(0, score);
-  };
-
   const maxSeverity = useMemo(() => {
     if (interactions.length === 0) return null;
     if (interactions.some(i => i.severity === Severity.HIGH || i.constraintLevel === ConstraintLevel.CI || i.constraintLevel === ConstraintLevel.ASDEC)) return Severity.HIGH;
@@ -464,84 +431,52 @@ export default function App() {
   };
 
   return (
-    <div className={`h-full flex flex-col ${isDarkMode ? 'dark bg-slate-950' : 'bg-white'} font-sans text-slate-800 dark:text-slate-100 transition-colors duration-300`}>
-      {/* Header - Minimalist */}
-      <header className="bg-white/95 dark:bg-slate-900/98 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800 sticky top-0 z-40 px-4 pt-3 pb-3 sm:px-6 safe-top shadow-[0_1px_3px_rgba(0,0,0,0.02)] dark:shadow-none shrink-0">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-blue-600 dark:bg-blue-500 p-2 rounded-2xl shadow-lg shadow-blue-600/20 dark:shadow-blue-500/10 w-10 h-10 flex items-center justify-center group relative shrink-0">
-              <Microscope className="w-5 h-5 text-white transition-transform group-hover:scale-110" />
-            </div>
-            <div className="flex flex-col">
-              <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-none flex items-center gap-2" id="app-title">
-                Pharmailaka
-                {isNative && <Smartphone className="w-3.5 h-3.5 text-blue-500" />}
-              </h1>
-              <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1">
-                Pharmaco-Expertise
-              </span>
-            </div>
-          </div>
+    <div className="h-full flex flex-col bg-transparent font-sans text-slate-800 transition-colors duration-300 relative overflow-hidden">
+      {/* Dynamic Background Elements */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <motion.div 
+          animate={{ 
+            x: [0, 100, 0], 
+            y: [0, -50, 0],
+            scale: [1, 1.2, 1],
+            rotate: [0, 90, 0] 
+          }}
+          transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+          className="absolute -top-24 -left-24 w-96 h-96 bg-blue-400/5 rounded-full blur-3xl"
+        />
+        <motion.div 
+          animate={{ 
+            x: [0, -80, 0], 
+            y: [0, 120, 0],
+            scale: [1, 1.3, 1],
+            rotate: [0, -45, 0] 
+          }}
+          transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
+          className="absolute top-1/2 -right-24 w-[30rem] h-[30rem] bg-indigo-400/5 rounded-full blur-3xl"
+        />
+        <motion.div 
+          animate={{ 
+            x: [0, 40, 0], 
+            y: [0, -80, 0],
+            scale: [1, 1.1, 1]
+          }}
+          transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
+          className="absolute bottom-1/4 left-1/4 w-64 h-64 bg-emerald-400/5 rounded-full blur-3xl"
+        />
+      </div>
 
-          {/* Desktop Nav - Integrated */}
-          <nav className="hidden lg:flex bg-slate-100/80 dark:bg-slate-800/50 p-1 rounded-2xl text-[13px] font-semibold border border-slate-200/60 dark:border-slate-700/50">
-            <button 
-              onClick={() => setActiveTab('search')}
-              className={`px-5 py-2 rounded-xl transition-all flex items-center gap-2 ${activeTab === 'search' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
-            >
-              <Search className="w-4 h-4" /> Consultation
-            </button>
-            <button 
-              onClick={() => setActiveTab('compare')}
-              className={`px-5 py-2 rounded-xl transition-all flex items-center gap-2 ${activeTab === 'compare' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
-            >
-              <Activity className="w-4 h-4" /> Ordonnance
-            </button>
-            <button 
-              onClick={() => setActiveTab('interactions')}
-              className={`px-5 py-2 rounded-xl transition-all flex items-center gap-2 ${activeTab === 'interactions' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
-            >
-              <AlertTriangle className="w-4 h-4" /> Risques
-            </button>
-            <button 
-              onClick={() => setActiveTab('glossary')}
-              className={`px-5 py-2 rounded-xl transition-all flex items-center gap-2 ${activeTab === 'glossary' ? 'bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
-            >
-              <BookOpen className="w-4 h-4" /> Glossaire
-            </button>
-          </nav>
-          
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              className="p-2.5 text-slate-400 hover:text-blue-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-800 rounded-xl transition-all shadow-sm border border-slate-200 dark:border-slate-700 hover:border-slate-100 dark:hover:border-slate-600"
-            >
-              {isDarkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
-            </button>
-
-            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
-
-            {currentUser ? (
-              <div className="flex items-center gap-3">
-                <div className="flex flex-col items-end">
-                  <span className="text-[11px] font-black text-slate-900 dark:text-slate-100 leading-none uppercase tracking-wider">{currentUser.displayName?.split(' ')[0]}</span>
-                </div>
-                <button onClick={handleLogout} className="p-2.5 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl text-slate-400 hover:text-red-500 transition-all border border-transparent hover:border-red-100 dark:hover:border-red-900/30">
-                   <LogOut className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <button 
-                onClick={handleLogin} 
-                className="bg-slate-900 dark:bg-blue-600 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:opacity-90 transition-all shadow-md active:scale-95"
-              >
-                Connexion
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
+      {/* Background Watermark */}
+      <div className="fixed inset-0 pointer-events-none opacity-[0.02] flex items-center justify-center z-0">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 2 }}
+          transition={{ duration: 2, ease: "easeOut" }}
+          className="rotate-12"
+        >
+          <ShieldCheck className="w-96 h-96 text-blue-900" />
+        </motion.div>
+      </div>
+      
       {/* Offline Notice - Native App Feel */}
       {!isOnline && (
         <div className="bg-blue-600 px-4 py-1.5 flex items-center justify-center gap-2 text-white text-[9px] font-bold uppercase tracking-widest sticky top-0 z-50">
@@ -550,8 +485,9 @@ export default function App() {
         </div>
       )}
 
+      {/* Main Content Area */}
       <div className="flex-1 scroll-container">
-        <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-24">
+        <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-32">
         <AnimatePresence mode="wait">
           {activeTab === 'search' ? (
             <motion.div 
@@ -562,20 +498,20 @@ export default function App() {
               className="space-y-6"
             >
               {/* Search Section First */}
-              <section className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-6 sm:p-8 text-center relative overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm transition-all">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.05),transparent_70%)] pointer-events-none" />
+              <section className="bg-slate-50/60 backdrop-blur-md rounded-[2.5rem] p-6 sm:p-8 text-center relative overflow-hidden border border-slate-200/50 shadow-sm transition-all">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.08),transparent_70%)] pointer-events-none" />
                 <div className="relative z-10 max-w-xl mx-auto">
-                  <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-slate-900 dark:text-white leading-tight">Expertise <span className="text-blue-600 dark:text-blue-500">Pharmaceutique</span></h2>
-                  <p className="text-slate-500 dark:text-slate-400 text-base mb-8 font-medium">Référentiel certifié ANSM & HUG d'aide à la décision.</p>
+                  <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-slate-900 leading-tight">Expertise <span className="text-blue-600">Pharmaceutique</span></h2>
+                  <p className="text-slate-500 text-base mb-8 font-medium">Référentiel certifié ANSM & HUG d'aide à la décision.</p>
                   
                   <div className="relative group mx-auto">
                     <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-indigo-600/10 rounded-[2rem] blur-xl opacity-0 group-focus-within:opacity-100 transition duration-500"></div>
                     <div className="relative">
-                      <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 w-5 h-5 transition-colors group-focus-within:text-blue-600" />
+                      <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 transition-colors group-focus-within:text-blue-600" />
                       <input 
                         type="text"
                         placeholder="Rechercher une molécule..."
-                        className="w-full bg-slate-50/50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-[1.5rem] py-4 pl-14 pr-6 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white dark:focus:bg-slate-800 transition-all text-base font-bold shadow-sm"
+                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-[1.5rem] py-4 pl-14 pr-6 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-base font-bold shadow-sm"
                         value={searchQuery}
                         onChange={(e) => {
                           setSearchQuery(e.target.value);
@@ -593,7 +529,7 @@ export default function App() {
                          <button 
                           key={drug.id}
                           onClick={() => setSelectedDrug(drug)}
-                          className="bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-slate-600 dark:text-slate-300 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-tight border border-slate-200 dark:border-slate-700 transition-all active:scale-95"
+                          className="bg-[#f1f5f9] hover:bg-blue-50 text-slate-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-tight border border-slate-200/80 transition-all active:scale-95"
                          >
                            {drug.name}
                          </button>
@@ -606,12 +542,12 @@ export default function App() {
               {/* Patient & Insights Highlighting - Moved Below Search */}
               {!searchQuery && !selectedDrug && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-100 dark:border-slate-800 flex items-center gap-4 group cursor-pointer hover:border-blue-200 transition-all shadow-sm" onClick={() => setActiveTab('compare')}>
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-lg group-hover:scale-110 transition-transform">
+                  <div className="bg-white/70 backdrop-blur-md p-6 rounded-3xl border border-white/50 flex items-center gap-4 group cursor-pointer hover:border-blue-200 transition-all shadow-sm" onClick={() => setActiveTab('compare')}>
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-lg group-hover:scale-110 transition-transform">
                       {prescription.length}
                     </div>
                     <div>
-                      <h3 className="text-sm font-black dark:text-slate-100">Prescription active</h3>
+                      <h3 className="text-sm font-black">Prescription active</h3>
                       <p className="text-slate-400 text-[10px] font-medium uppercase tracking-tight">Cliquer pour voir le détail</p>
                     </div>
                   </div>
@@ -622,17 +558,36 @@ export default function App() {
                 <div className="grid gap-6" id="search-results">
                   <div className="space-y-4">
       {/* Search Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2 mb-4">
+      <motion.div 
+        initial={{ opacity: 0, x: -10 }}
+        animate={{ opacity: 1, x: 0 }}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2 mb-4"
+      >
         <div className="flex items-center gap-2">
            <Database className="w-4 h-4 text-slate-400" />
            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Bibliothèque ANSM / HUG</h4>
         </div>
-      </div>
+      </motion.div>
 
       {filteredDrugs.length > 0 ? (
-        <div className="grid gap-2">
+        <motion.div 
+          initial="hidden"
+          animate="visible"
+          variants={{
+            visible: { transition: { staggerChildren: 0.05 } }
+          }}
+          className="grid gap-2"
+        >
           {filteredDrugs.map(drug => (
-                          <div key={drug.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl flex items-center justify-between hover:border-blue-400 dark:hover:border-blue-500 transition-all group shadow-sm">
+                          <motion.div 
+                            key={drug.id}
+                            variants={{
+                              hidden: { opacity: 0, y: 10 },
+                              visible: { opacity: 1, y: 0 }
+                            }}
+                            whileHover={{ scale: 1.01, boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.1)' }}
+                            className="bg-white border border-slate-100 p-1.5 rounded-2xl flex items-center justify-between hover:border-blue-400 transition-all group shadow-sm shadow-blue-900/[0.03]"
+                          >
                             <div className="flex items-center gap-2 flex-1">
                               <button 
                                 onClick={() => toggleFavorite(drug.name)}
@@ -645,10 +600,10 @@ export default function App() {
                                 className="flex-1 flex items-center justify-between p-2 text-left"
                               >
                                 <div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-bold text-sm dark:text-slate-100">{drug.name}</span>
-                                    <span className={`text-[7px] font-black uppercase px-2 py-0.5 rounded-md ${(drug as any).entityType === 'drug' ? 'bg-blue-50 text-blue-500 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'}`}>
-                                      {(drug as any).entityType === 'drug' ? 'Molécule' : 'Classe / Groupe'}
+                                  <div className="flex items-center gap-2 mb-0.5">
+                                    <span className="font-bold text-sm text-slate-800">{drug.name}</span>
+                                    <span className={`text-[7px] font-black uppercase px-2 py-0.5 rounded-md ${(drug as any).entityType === 'drug' ? 'bg-blue-50 text-blue-500 border border-blue-100/50' : 'bg-slate-100 text-slate-400 border border-slate-200/50'}`}>
+                                      {(drug as any).entityType === 'drug' ? 'Molécule' : 'Classe'}
                                     </span>
                                   </div>
                                   {drug.classes.length > 0 && (
@@ -660,20 +615,20 @@ export default function App() {
                             </div>
                             <button 
                               onClick={() => addToPrescription(drug as Drug)}
-                              className="bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-600 dark:text-slate-400 p-2.5 rounded-xl transition-all mr-1 active:scale-90"
+                              className="bg-[#f1f5f9] hover:bg-blue-600 hover:text-white text-slate-600 p-2.5 rounded-xl transition-all mr-1 active:scale-90"
                               title="Ajouter à l'ordonnance"
                             >
                               <Plus className="w-5 h-5" />
                             </button>
-                          </div>
+                          </motion.div>
                         ))}
-                      </div>
+                      </motion.div>
                     ) : (
-                      <div className="text-center py-20 text-slate-500 bg-white dark:bg-slate-900 rounded-[3rem] border border-dashed border-slate-200 dark:border-slate-800 shadow-inner">
-                        <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <div className="text-center py-20 text-slate-500 bg-white rounded-[3rem] border border-dashed border-slate-200 shadow-inner">
+                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
                           <Search className="w-6 h-6 text-slate-200" />
                         </div>
-                        <p className="font-black text-lg text-slate-900 dark:text-slate-100">Aucun résultat trouvé.</p>
+                        <p className="font-black text-lg text-slate-900">Aucun résultat trouvé.</p>
                         <p className="text-xs mt-2 text-slate-400 max-w-[200px] mx-auto uppercase tracking-widest font-bold">Vérifiez l'orthographe ou essayez un autre nom.</p>
                       </div>
                     )}
@@ -685,11 +640,11 @@ export default function App() {
                 <motion.div 
                    initial={{ opacity: 0, y: 10 }}
                    animate={{ opacity: 1, y: 0 }}
-                   className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                   className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden"
                 >
-                  <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+                  <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100">
                     <div>
-                      <h3 className="text-xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">{selectedDrug.name}</h3>
+                      <h3 className="text-xl font-bold text-slate-900 uppercase tracking-tight">{selectedDrug.name}</h3>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{selectedDrug.classes.join(' • ')}</p>
                     </div>
                     <div className="flex gap-2">
@@ -707,19 +662,35 @@ export default function App() {
                     <div className="p-6 space-y-8">
                     {/* Category Details View */}
                     {(selectedDrug as any).entityType === 'category' && (
-                       <div className="bg-blue-50/30 dark:bg-slate-800/40 p-5 rounded-3xl border border-blue-100 dark:border-slate-800">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-4 flex items-center gap-2">
+                       <div className="bg-blue-50/30 p-5 rounded-3xl border border-blue-100">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-4 flex items-center gap-2">
                              <Database className="w-4 h-4" /> Molécules rattachées au référentiel
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                              {drugs.filter(d => 
-                                d.classes.some(c => c.toUpperCase().includes(selectedDrug.name.toUpperCase()) || selectedDrug.name.toUpperCase().includes(c.toUpperCase()))
+                                d.classes.some(c => {
+                                   const target = selectedDrug.name.toUpperCase().trim();
+                                   const current = c.toUpperCase().trim();
+                                   if (current === target) return true;
+                                   // Substring match only for longer phrases to avoid acronym overlap (like IP in ANTIPSYCHOTIQUES)
+                                   if (target.length > 3 && current.length > 3 && (current.includes(target) || target.includes(current))) return true;
+                                   // Word boundary match for short acronyms
+                                   return new RegExp(`\\b${target.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(current) || 
+                                          new RegExp(`\\b${current.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(target);
+                                })
                              ).length > 0 ? (
                                 drugs.filter(d => 
-                                   d.classes.some(c => c.toUpperCase().includes(selectedDrug.name.toUpperCase()) || selectedDrug.name.toUpperCase().includes(c.toUpperCase()))
+                                   d.classes.some(c => {
+                                   const target = selectedDrug.name.toUpperCase().trim();
+                                      const current = c.toUpperCase().trim();
+                                      if (current === target) return true;
+                                      if (target.length > 3 && current.length > 3 && (current.includes(target) || target.includes(current))) return true;
+                                      return new RegExp(`\\b${target.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(current) || 
+                                             new RegExp(`\\b${current.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(target);
+                                   })
                                 ).map(mole => (
-                                   <div key={mole.id} className="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                                      <span className="text-xs font-bold dark:text-slate-200">{mole.name}</span>
+                                   <div key={mole.id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-100">
+                                      <span className="text-xs font-bold">{mole.name}</span>
                                       <button onClick={() => addToPrescription(mole)} className="text-blue-600 hover:bg-blue-50 p-1 rounded-lg">
                                          <Plus className="w-4 h-4" />
                                       </button>
@@ -735,10 +706,10 @@ export default function App() {
                     <div className="grid grid-cols-1 gap-8">
                        <div className="grid grid-cols-1 gap-6">
                         <div className="space-y-3">
-                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-300 dark:text-slate-600">Métabolisme</h4>
+                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-300">Métabolisme</h4>
                           <div className="flex flex-wrap gap-1.5">
                             {selectedDrug.interactions.filter(i => i.role === Role.SUBSTRATE).map((i, idx) => (
-                              <span key={idx} className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold px-2 py-1 rounded-lg border border-slate-100 dark:border-slate-700">
+                              <span key={idx} className="bg-slate-50 text-slate-700 text-[11px] font-bold px-2 py-1 rounded-lg border border-slate-100">
                                 {i.cypName}
                               </span>
                             ))}
@@ -746,10 +717,10 @@ export default function App() {
                           </div>
                         </div>
                         <div className="space-y-3">
-                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-300 dark:text-slate-600">Inhibition</h4>
+                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-300">Inhibition</h4>
                           <div className="flex flex-wrap gap-1.5">
                             {selectedDrug.interactions.filter(i => i.role === Role.INHIBITOR).map((i, idx) => (
-                              <span key={idx} className="bg-red-50/50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-[11px] font-bold px-2 py-1 rounded-lg border border-red-100/50 dark:border-red-900/30">
+                              <span key={idx} className="bg-red-50/50 text-red-600 text-[11px] font-bold px-2 py-1 rounded-lg border border-red-100/50">
                                 {i.cypName}
                               </span>
                             ))}
@@ -757,10 +728,10 @@ export default function App() {
                           </div>
                         </div>
                         <div className="space-y-3">
-                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-300 dark:text-slate-600">Induction</h4>
+                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-300">Induction</h4>
                           <div className="flex flex-wrap gap-1.5">
                             {selectedDrug.interactions.filter(i => i.role === Role.INDUCER).map((i, idx) => (
-                              <span key={idx} className="bg-blue-50/50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 text-[11px] font-bold px-2 py-1 rounded-lg border border-blue-100/50 dark:border-blue-900/30">
+                              <span key={idx} className="bg-blue-50/50 text-blue-600 text-[11px] font-bold px-2 py-1 rounded-lg border border-blue-100/50">
                                 {i.cypName}
                               </span>
                             ))}
@@ -782,20 +753,22 @@ export default function App() {
               className="space-y-8"
             >
               <div className="space-y-6">
-                  <div className="bg-white dark:bg-slate-900/50 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+                  <div className="bg-white/70 backdrop-blur-md p-8 rounded-[2.5rem] border border-white/50 shadow-sm transition-colors">
                     <div className="flex items-center justify-between mb-8">
                       <h3 className="text-lg font-bold flex items-center gap-2">
                         <Activity className="w-5 h-5 text-blue-600" />
                         Ordonnance active
                       </h3>
-                      <div className="flex items-center gap-3">
-                        <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">{prescription.length} molécules</p>
+                      <div className="flex items-center gap-2">
+                        <div className="px-2.5 py-1 bg-blue-100/50 rounded-lg border border-blue-200/50">
+                          <p className="text-[10px] sm:text-xs text-blue-700 font-black uppercase tracking-tight">{prescription.length} mol.</p>
+                        </div>
                         {prescription.length > 0 && (
                           <button 
                             onClick={() => setPrescription([])}
-                            className="text-[9px] font-black text-red-500 uppercase tracking-widest hover:bg-red-50 px-2 py-1 rounded-lg"
+                            className="text-[9px] font-black text-red-500 uppercase tracking-widest hover:bg-red-50 px-2 py-1.5 rounded-lg transition-colors"
                           >
-                            Vider
+                            Réinitialiser
                           </button>
                         )}
                       </div>
@@ -825,19 +798,38 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap gap-3">
+                    <motion.div 
+                      initial="hidden"
+                      animate="visible"
+                      variants={{
+                        visible: { transition: { staggerChildren: 0.05 } }
+                      }}
+                      className="flex flex-wrap gap-3"
+                    >
                       {prescription.map(drug => (
-                        <div key={drug.id} className="bg-white dark:bg-slate-800 pl-4 pr-2 py-3 rounded-2xl flex items-center gap-3 group transition-all border border-slate-100 dark:border-slate-700 shadow-sm">
-                          <span className="font-bold text-[13px] text-slate-800 dark:text-slate-200 leading-none">{drug.name}</span>
-                          <button 
-                            onClick={() => removeFromPrescription(drug.id)}
-                            className="text-slate-300 hover:text-red-500 p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition-all"
+                          <motion.div 
+                            key={drug.id} 
+                            variants={{
+                              hidden: { opacity: 0, scale: 0.9, y: 5 },
+                              visible: { opacity: 1, scale: 1, y: 0 }
+                            }}
+                            whileHover={{ y: -2, boxShadow: '0 8px 15px -3px rgba(0,0,0,0.05)' }}
+                            className="bg-white/80 pl-4 pr-2 py-3 rounded-2xl flex items-center gap-3 transition-all border border-slate-200/50 shadow-sm relative overflow-hidden group"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                            <div className="absolute top-0 left-0 w-1 h-full bg-blue-500 opacity-20 group-hover:opacity-100 transition-opacity" />
+                            <div className="flex-1 min-w-0">
+                               <span className="font-bold text-[13px] text-slate-800 leading-none truncate block">{drug.name}</span>
+                               {drug.classes.length > 0 && <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest truncate block mt-1">{drug.classes[0]}</span>}
+                            </div>
+                            <button 
+                              onClick={() => removeFromPrescription(drug.id)}
+                              className="text-slate-300 hover:text-red-500 p-2 rounded-xl hover:bg-red-50 transition-all shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </motion.div>
                       ))}
-                    </div>
+                    </motion.div>
                     
                     <div className="flex justify-end pt-2">
                       <button 
@@ -851,17 +843,17 @@ export default function App() {
                     </div>
 
                     {activeRedundancies.length > 0 && (
-                      <div className="p-5 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/50 rounded-2xl flex items-start gap-4 animate-in fade-in slide-in-from-top-4 duration-500">
-                        <div className="p-2 bg-white dark:bg-amber-900/40 rounded-xl border border-amber-200 dark:border-amber-800 shrink-0 shadow-sm">
+                      <div className="p-5 bg-amber-50 border border-amber-100 rounded-2xl flex items-start gap-4 animate-in fade-in slide-in-from-top-4 duration-500">
+                        <div className="p-2 bg-white rounded-xl border border-amber-200 shrink-0 shadow-sm">
                           <AlertTriangle className="w-5 h-5 text-amber-500" />
                         </div>
                         <div className="space-y-2">
-                           <h4 className="text-[11px] font-black uppercase tracking-widest text-amber-800 dark:text-amber-400">Doublon thérapeutique détecté</h4>
+                           <h4 className="text-[11px] font-black uppercase tracking-widest text-amber-800">Doublon thérapeutique détecté</h4>
                            <div className="space-y-3">
                               {activeRedundancies.map(([cls, drugs], idx) => (
-                                <div key={idx} className="bg-white/60 dark:bg-amber-950/20 p-3 rounded-xl border border-amber-100 dark:border-amber-900/30">
-                                   <p className="text-[10px] font-bold text-amber-900/70 dark:text-amber-400 mb-1">Classe : {cls}</p>
-                                   <p className="text-xs font-bold text-amber-900 dark:text-amber-200">{drugs.join(' + ')}</p>
+                                <div key={idx} className="bg-white/60 p-3 rounded-xl border border-amber-100">
+                                   <p className="text-[10px] font-bold text-amber-900/70 mb-1">Classe : {cls}</p>
+                                   <p className="text-xs font-bold text-amber-900">{drugs.join(' + ')}</p>
                                    <p className="text-[9px] text-amber-700/60 font-medium mt-1 uppercase tracking-tight">Risque d'addition des effets indésirables ou de toxicité.</p>
                                 </div>
                               ))}
@@ -873,38 +865,33 @@ export default function App() {
                 )}
               </div>
 
-              {/* OCR Scanner Section - Interchanged to bottom */}
-              <div className="bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white shadow-sm relative overflow-hidden group">
-                <div className="flex flex-col md:flex-row items-center gap-6 sm:gap-10">
-                  <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center shrink-0 border border-slate-100 dark:border-slate-700">
-                    <Camera className="w-7 h-7 text-slate-400" />
+              {/* Analysis Status */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div className="bg-white/60 p-4 rounded-2xl border border-slate-200/40 flex items-center gap-3 shadow-sm">
+                  <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 shrink-0">
+                    <Activity className="w-5 h-5" />
                   </div>
-                  <div className="text-center md:text-left flex-1">
-                    <h2 className="text-2xl font-bold mb-2 tracking-tight">Scanner d'Ordonnance</h2>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium leading-relaxed max-w-sm">Extrayez automatiquement les molécules à partir d'une photo pour analyse immédiate.</p>
+                  <div>
+                    <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Base de Données</h4>
+                    <p className="text-xs font-bold text-slate-900">ANSM / HUG 2026</p>
                   </div>
-                  <div className="shrink-0 w-full md:w-auto">
-                    <label className="cursor-pointer block">
-                      <input 
-                        type="file" 
-                        accept="image/*" 
-                        className="hidden" 
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            setIsScanning(true);
-                            setTimeout(() => {
-                              setIsScanning(false);
-                              alert("Analyse de l'image en cours... Cette fonctionnalité nécessite une connexion directe à Gemini Vision.");
-                            }, 2000);
-                          }
-                        }}
-                      />
-                      <div className="bg-slate-900 dark:bg-blue-600 text-white px-8 py-4 rounded-2xl font-bold text-sm uppercase tracking-widest hover:opacity-90 transition-all shadow-md flex items-center justify-center gap-2">
-                        {isScanning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-                        {isScanning ? "Analyse..." : "Importer Photo"}
-                      </div>
-                    </label>
+                </div>
+                <div className="bg-white/60 p-4 rounded-2xl border border-slate-200/40 flex items-center gap-3 shadow-sm">
+                  <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shrink-0">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Vérification</h4>
+                    <p className="text-xs font-bold text-slate-900">Temps Réel</p>
+                  </div>
+                </div>
+                <div className="bg-white/60 p-4 rounded-2xl border border-slate-200/40 flex items-center gap-3 shadow-sm">
+                  <div className="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600 shrink-0">
+                    <Zap className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Technologie</h4>
+                    <p className="text-xs font-bold text-slate-900">Moteur CYP Engine</p>
                   </div>
                 </div>
               </div>
@@ -919,133 +906,166 @@ export default function App() {
                     <button onClick={() => setAiInteractions([])} className="text-[10px] text-slate-400 hover:text-slate-600">Effacer</button>
                   </div>
                   {aiInteractions.map((interaction, idx) => (
-                    <div key={`ai-${idx}`} className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-blue-100 dark:border-blue-900/40 shadow-sm relative overflow-hidden group">
+                    <div key={`ai-${idx}`} className="bg-white p-6 rounded-3xl border border-blue-100 shadow-sm relative overflow-hidden group">
                       <div className="bg-blue-600 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-bl-xl absolute top-0 right-0 tracking-widest">Alerte IA</div>
                       <div className="flex items-center gap-2 mb-3">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300">{interaction.type}</span>
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-800">{interaction.type}</span>
                         <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${interaction.severity === 'high' ? 'bg-red-500 text-white' : 'bg-orange-500 text-white'}`}>{interaction.severity}</span>
                       </div>
-                      <p className="font-bold text-sm text-slate-800 dark:text-slate-100 mb-1 leading-tight">{interaction.mechanism}</p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 font-medium">{interaction.recommendation}</p>
+                      <p className="font-bold text-sm text-slate-800 mb-1 leading-tight">{interaction.mechanism}</p>
+                      <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 font-medium">{interaction.recommendation}</p>
                     </div>
                   ))}
                 </div>
               )}
 
               {interactions.length > 0 ? (
-                <div className="space-y-4" id="interaction-alerts">
-                  <div className={`p-6 rounded-3xl border flex items-start gap-4 shadow-sm ${maxSeverity === Severity.HIGH ? 'bg-red-50 dark:bg-red-950/20 border-red-100 dark:border-red-900/30' : 'bg-orange-50 dark:bg-orange-950/20 border-orange-100 dark:border-orange-900/30'}`}>
-                    <AlertTriangle className={`w-10 h-10 shrink-0 ${maxSeverity === Severity.HIGH ? 'text-red-500 dark:text-red-400' : 'text-orange-500 dark:text-orange-400'}`} />
-                    <div>
-                      <h3 className={`text-xl font-bold mb-1 ${maxSeverity === Severity.HIGH ? 'text-red-800 dark:text-red-200' : 'text-orange-800 dark:text-orange-200'}`}>
-                        {interactions.length} Alerte(s) Détectée(s)
-                      </h3>
-                      <p className="text-slate-600 dark:text-slate-400 text-sm font-medium">Analyse croisée multicritères (ANSM / HUG) des interactions cliniques.</p>
+                <motion.div 
+                  initial="hidden"
+                  animate="visible"
+                  variants={{
+                    visible: { transition: { staggerChildren: 0.05 } }
+                  }}
+                  className="space-y-4" 
+                  id="interaction-alerts"
+                >
+                  <motion.div 
+                    variants={{
+                      hidden: { opacity: 0, y: -10 },
+                      visible: { opacity: 1, y: 0 }
+                    }}
+                    className={`p-6 rounded-[2rem] border flex items-center gap-5 shadow-sm backdrop-blur-md relative overflow-hidden ${maxSeverity === Severity.HIGH ? 'bg-red-50/60 border-red-200/50' : 'bg-orange-50/60 border-orange-200/50'}`}
+                  >
+                    <div className="absolute top-0 right-0 p-8 opacity-5">
+                       <AlertTriangle className={`w-32 h-32 ${maxSeverity === Severity.HIGH ? 'text-red-900' : 'text-orange-900'}`} />
                     </div>
-                  </div>
+                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg ${maxSeverity === Severity.HIGH ? 'bg-red-600 text-white shadow-red-500/20' : 'bg-orange-500 text-white shadow-orange-500/20'}`}>
+                      <AlertTriangle className="w-7 h-7" />
+                    </div>
+                    <div className="relative z-10">
+                      <h3 className={`text-xl font-black mb-1 tracking-tight ${maxSeverity === Severity.HIGH ? 'text-red-900' : 'text-orange-900'}`}>
+                        {interactions.length} Risques Identifiés
+                      </h3>
+                      <p className={`text-sm font-bold uppercase tracking-wider opacity-60 ${maxSeverity === Severity.HIGH ? 'text-red-800' : 'text-orange-800'}`}>Algorithme Expert ANSM / HUG</p>
+                    </div>
+                  </motion.div>
                   
                   {interactions.map((interaction, idx) => (
                     <motion.div 
                       key={idx} 
-                      initial={{ opacity: 0, scale: 0.98 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:border-blue-200 dark:hover:border-blue-800 transition-all"
+                      variants={{
+                        hidden: { opacity: 0, x: -10 },
+                        visible: { opacity: 1, x: 0 }
+                      }}
+                      whileHover={{ x: 5, boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.05)' }}
+                      className="bg-slate-50/60 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/50 shadow-sm relative overflow-hidden group hover:border-blue-200 transition-all"
                     >
                       {(interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) && (
                         <div className="absolute top-0 left-0 w-1.5 h-full bg-red-600" />
                       )}
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2">
-                          <span className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest ${
-                            interaction.cypName === '3A4/5' ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-400' :
-                            interaction.cypName === '2D6' ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400' :
-                            interaction.cypName === '2C9' ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400' :
-                            'bg-blue-50/50 dark:bg-slate-800 text-blue-700 dark:text-slate-300'
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+                        <div className="flex items-start gap-4 min-w-0 flex-1">
+                          <div className={`p-2.5 rounded-xl border shrink-0 ${
+                            (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'bg-red-50/50 border-red-200/30 text-red-600' : 
+                            (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'bg-orange-50/50 border-orange-200/30 text-orange-600' :
+                            'bg-blue-50/50 border-blue-200/30 text-blue-600'
                           }`}>
-                            {interaction.cypName || 'ANSM Rule'}
-                          </span>
-                          {getConstraintBadge(interaction)}
-                          <span className="flex items-center gap-1 text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tighter bg-blue-50/30 dark:bg-slate-800/40 px-2 py-1 rounded border border-blue-100/50 dark:border-slate-800 italic">
-                            {getSourceIcon(interaction)} {interaction.type}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="grid gap-4">
-                        <div className="flex gap-3">
-                          <Info className="w-5 h-5 text-slate-300 dark:text-slate-700 shrink-0 mt-1" />
-                          <div>
-                            <p className="font-bold text-slate-400 dark:text-slate-600 text-[10px] uppercase tracking-widest mb-2 flex items-center gap-2">
-                              {interaction.involvedDrugs?.join(' + ')}
-                              {interaction.targetA && interaction.targetB && (
-                                <span className="text-slate-300 dark:text-slate-700 font-medium">
-                                  triggered via rule: {interaction.targetA} / {interaction.targetB}
-                                </span>
-                              )}
-                            </p>
-                            <p className="font-bold text-slate-900 dark:text-slate-100 text-sm mb-1 leading-none uppercase tracking-tight">Mécanisme :</p>
-                            <p className="text-slate-600 dark:text-slate-400 italic leading-relaxed text-sm font-medium">{interaction.mechanism}</p>
+                            <AlertTriangle className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
+                              <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest ${
+                                interaction.cypName === '3A4/5' ? 'bg-purple-100/60 text-purple-700' :
+                                interaction.cypName === '2D6' ? 'bg-emerald-100/60 text-emerald-700' :
+                                interaction.cypName === '2C9' ? 'bg-amber-100/60 text-amber-700' :
+                                'bg-blue-100/60 text-blue-700'
+                              }`}>
+                                {interaction.cypName || 'ANSM Rule'}
+                              </span>
+                              {getConstraintBadge(interaction)}
+                            </div>
+                            <h4 className="font-bold text-slate-900 text-sm sm:text-base tracking-tight leading-tight break-words">
+                               {interaction.involvedDrugs?.join(' + ')}
+                            </h4>
+                            {interaction.targetA && interaction.targetB && (
+                              <p className="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-widest opacity-80 flex items-center gap-2">
+                                <span className="w-1 h-1 bg-slate-300 rounded-full" />
+                                RÈGLE: {interaction.targetA} / {interaction.targetB}
+                              </p>
+                            )}
                           </div>
                         </div>
-                        
-                        {/* Concordance Moléculaire list */}
-                        {(interaction.targetA || interaction.targetB) && (
-                           <div className="bg-slate-50 dark:bg-slate-800/40 p-3 rounded-2xl border border-slate-100 dark:border-slate-800">
-                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Molécules concernées (Concordance)</p>
-                              <div className="flex flex-wrap gap-2">
-                                 {prescription.filter(d => 
-                                   (interaction.targetA && (d.name.toUpperCase() === interaction.targetA.toUpperCase() || d.classes.some(c => c.toUpperCase().includes(interaction.targetA!.toUpperCase()) || interaction.targetA!.toUpperCase().includes(c.toUpperCase())))) ||
-                                   (interaction.targetB && (d.name.toUpperCase() === interaction.targetB.toUpperCase() || d.classes.some(c => c.toUpperCase().includes(interaction.targetB!.toUpperCase()) || interaction.targetB!.toUpperCase().includes(c.toUpperCase()))))
-                                 ).map(mol => (
-                                   <div key={mol.id} className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg">
-                                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">{mol.name}</span>
-                                      <span className="text-[8px] font-black uppercase text-slate-400 px-1.5 py-0.5 rounded-md bg-slate-50 dark:bg-slate-800">
-                                         {interaction.targetA && (mol.name.toUpperCase() === interaction.targetA.toUpperCase() || mol.classes.some(c => c.toUpperCase() === interaction.targetA!.toUpperCase())) ? 'Direct' : 'Groupe'}
-                                      </span>
-                                   </div>
-                                 ))}
-                              </div>
-                           </div>
-                        )}
+                        <div className="shrink-0 flex justify-end">
+                           <span className="flex items-center gap-1.5 text-[8px] font-black text-slate-400 uppercase tracking-widest bg-white/50 px-3 py-1.5 rounded-full border border-slate-200/30 shadow-sm">
+                             {getSourceIcon(interaction)} {interaction.type}
+                           </span>
+                        </div>
+                      </div>
 
-                        <div className={`p-4 rounded-2xl border transition-colors ${
-                          (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'bg-red-50/50 dark:bg-red-950/10 border-red-100 dark:border-red-900/20' : 
-                          (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'bg-orange-50/50 dark:bg-orange-950/10 border-orange-100 dark:border-orange-900/20' :
-                          'bg-blue-50/50 dark:bg-blue-950/10 border-blue-100 dark:border-blue-900/20'
-                        }`}>
-                          <p className={`font-bold text-sm mb-1 flex items-center gap-2 ${
-                            (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'text-red-800 dark:text-red-300' : 
-                            (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'text-orange-800 dark:text-orange-300' :
-                            'text-blue-800 dark:text-blue-300'
-                          }`}>
-                            <ShieldCheck className="w-4 h-4" /> Recommandation :
+                      <div className="grid gap-6">
+                        <div className="space-y-2">
+                          <p className="font-black text-slate-900 text-[10px] uppercase tracking-widest opacity-60">Description & Risque :</p>
+                          <p className="text-slate-600 italic leading-relaxed text-sm font-medium bg-slate-100/30 p-4 rounded-2xl border border-slate-200/10">
+                            {interaction.mechanism}
                           </p>
-                          <p className={`text-sm font-medium ${
-                            (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'text-red-700 dark:text-red-400/90' : 
-                            (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'text-orange-700 dark:text-orange-400/90' :
-                            'text-blue-700 dark:text-blue-400/90'
-                          }`}>{interaction.recommendation}</p>
+                        </div>
+
+                        <div className={`p-5 rounded-2xl border backdrop-blur-sm transition-colors ${
+                          (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'bg-red-500/5 border-red-500/10 shadow-[0_4px_20px_-5px_rgba(239,68,68,0.1)]' : 
+                          (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'bg-orange-500/5 border-orange-500/10 shadow-[0_4px_20px_-5px_rgba(249,115,22,0.1)]' :
+                          'bg-blue-500/5 border-blue-500/10 shadow-[0_4px_20px_-5px_rgba(59,130,246,0.1)]'
+                        }`}>
+                          <div className="flex items-start gap-4">
+                            <div className={`mt-0.5 p-2 rounded-xl ${
+                              (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'bg-red-100 text-red-600' : 
+                              (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'bg-orange-100 text-orange-600' :
+                              'bg-blue-100 text-blue-600'
+                            }`}>
+                              <ShieldCheck className="w-4 h-4" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className={`font-black text-[10px] uppercase tracking-widest mb-2 ${
+                                (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'text-red-600' : 
+                                (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'text-orange-600' :
+                                'text-blue-600'
+                              }`}>
+                                Recommandation clinique :
+                              </p>
+                              <p className={`text-[13px] font-bold leading-relaxed break-words ${
+                                (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI) ? 'text-red-900 font-extrabold' : 
+                                (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC) ? 'text-orange-900 font-extrabold' :
+                                'text-blue-900'
+                              }`}>{interaction.recommendation}</p>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </motion.div>
                   ))}
                   
-                  <div className="bg-blue-50/20 dark:bg-slate-900/60 p-4 rounded-2xl border border-blue-100/30 dark:border-slate-800 flex items-center gap-3">
+                  <motion.div 
+                    variants={{
+                      hidden: { opacity: 0, y: 10 },
+                      visible: { opacity: 1, y: 0 }
+                    }}
+                    className="bg-blue-50/20 p-4 rounded-2xl border border-blue-100/30 flex items-center gap-3"
+                  >
                     <Info className="w-5 h-5 text-slate-400 shrink-0" />
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold leading-relaxed italic uppercase tracking-wider">
+                    <p className="text-[10px] text-slate-500 font-bold leading-relaxed italic uppercase tracking-wider">
                       L'absence d'interaction signalée ici ne signifie pas systématiquement qu'il n'existe aucun risque. 
-                      Veuillez impérativement consulter le <span className="font-black text-slate-800 dark:text-slate-200 border-b border-slate-400 dark:border-slate-500">RCP officiel</span> avant toute décision clinique.
+                      Veuillez impérativement consulter le <span className="font-black text-slate-800 border-b border-slate-400">RCP officiel</span> avant toute décision clinique.
                     </p>
-                  </div>
-                </div>
+                  </motion.div>
+                </motion.div>
               ) : prescription.length >= 2 ? (
-                <div className="bg-white dark:bg-slate-900 p-16 rounded-[3rem] border border-slate-100 dark:border-slate-800 text-center space-y-6 shadow-sm relative overflow-hidden">
+                <div className="bg-slate-50/60 backdrop-blur-md p-16 rounded-[3rem] border border-slate-200/50 text-center space-y-6 shadow-sm relative overflow-hidden">
                   <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(34,197,94,0.03),transparent)] pointer-events-none" />
                   <div className="bg-green-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto shadow-xl shadow-green-500/20 relative z-10">
                     <ShieldCheck className="text-white w-8 h-8" />
                   </div>
                   <div className="relative z-10">
-                    <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Sécurité Validée</h3>
-                    <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto text-[15px] mt-2 leading-relaxed font-medium">
+                    <h3 className="text-2xl font-bold text-slate-900">Sécurité Validée</h3>
+                    <p className="text-slate-500 max-w-sm mx-auto text-[15px] mt-2 leading-relaxed font-medium">
                       Aucun chevauchement enzymatique critique n'a été détecté pour cette association.
                     </p>
                   </div>
@@ -1061,107 +1081,32 @@ export default function App() {
               exit={{ opacity: 0, x: -20 }}
               className="space-y-8"
             >
-              {/* Risks Dashboard */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                 {/* Safety Score Card */}
-                 <div className="md:col-span-1 bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center text-center relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-slate-100 dark:bg-slate-800" />
-                    <div className="relative w-32 h-32 mb-4">
-                       <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                             <Pie
-                                data={[
-                                   { name: 'Score', value: getSafetyScore() },
-                                   { name: 'Risk', value: 100 - getSafetyScore() }
-                                ]}
-                                innerRadius={45}
-                                outerRadius={60}
-                                startAngle={90}
-                                endAngle={450}
-                                dataKey="value"
-                             >
-                                <Cell fill={getSafetyScore() > 70 ? '#10b981' : getSafetyScore() > 40 ? '#f59e0b' : '#ef4444'} />
-                                <Cell fill="#f1f5f9" />
-                             </Pie>
-                          </PieChart>
-                       </ResponsiveContainer>
-                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <span className="text-2xl font-black text-slate-900 dark:text-white leading-none">{getSafetyScore()}</span>
-                          <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1">Score</span>
-                       </div>
-                    </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-tight">Sécurité Ordonnance</h4>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-2 px-4 italic leading-relaxed">Evaluation automatisée des interactions & redondances</p>
-                 </div>
-
-                 {/* Severity Distribution Card */}
-                 <div className="md:col-span-2 bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-6">
-                       <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">Analyse Statistique</h4>
-                       <div className="flex items-center gap-4">
-                          <div className="flex items-center gap-1.5">
-                             <div className="w-2 h-2 rounded-full bg-red-500" />
-                             <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">Élevé</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                             <div className="w-2 h-2 rounded-full bg-blue-500" />
-                             <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">Modéré</span>
-                          </div>
-                       </div>
-                    </div>
-                    
-                    <div className="h-24 w-full">
-                       {severityStats.length > 0 ? (
-                          <ResponsiveContainer width="100%" height="100%">
-                             <BarChart data={severityStats} layout="vertical" margin={{ left: -30 }}>
-                                <XAxis type="number" hide />
-                                <YAxis dataKey="name" type="category" hide />
-                                <Tooltip 
-                                   contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}
-                                   cursor={{ fill: 'transparent' }}
-                                />
-                                <Bar dataKey="value" radius={[0, 8, 8, 0]} barSize={20}>
-                                   {severityStats.map((entry, index) => (
-                                      <Cell key={`cell-${index}`} fill={entry.color} />
-                                   ))}
-                                </Bar>
-                             </BarChart>
-                          </ResponsiveContainer>
-                       ) : (
-                          <div className="h-full flex items-center justify-center">
-                             <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest italic">Aucune donnée à visualiser</p>
-                          </div>
-                       )}
-                    </div>
-
-                    <div className="flex items-center justify-between pt-4 border-t border-slate-50 dark:border-slate-800">
-                       <div className="flex items-center gap-2">
-                          <Check className="w-4 h-4 text-emerald-500" />
-                          <span className="text-[10px] font-bold text-slate-900 dark:text-white uppercase tracking-tight">Validation ANSM Active</span>
-                       </div>
-                       <button 
-                        onClick={handlePrint}
-                        className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400 hover:text-blue-600 transition-colors"
-                       >
-                          <Printer className="w-3.5 h-3.5" /> Impression
-                       </button>
-                    </div>
-                 </div>
-              </div>
-
-              <div className="bg-white dark:bg-slate-900/50 p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 relative overflow-hidden">
+              <motion.div 
+                initial="hidden"
+                animate="visible"
+                variants={{
+                  visible: { transition: { staggerChildren: 0.1 } }
+                }}
+                className="bg-slate-50/60 backdrop-blur-md p-8 rounded-[2rem] border border-slate-200/50 relative overflow-hidden"
+              >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 relative z-10">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-red-600 dark:bg-red-500 rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-red-500/10">
+                  <motion.div 
+                    variants={{
+                      hidden: { opacity: 0, x: -20 },
+                      visible: { opacity: 1, x: 0 }
+                    }}
+                    className="flex items-center gap-4"
+                  >
+                    <div className="w-12 h-12 bg-red-600 rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-red-500/10">
                       <AlertTriangle className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">Risques Cliniques</h2>
+                      <h2 className="text-2xl font-bold text-slate-900 tracking-tight leading-tight">Risques Cliniques</h2>
                       <div className="flex items-center gap-4 mt-1">
-                        <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">Référentiel expert des interactions.</p>
-                        <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                        <p className="text-slate-500 text-xs font-medium">Référentiel expert des interactions.</p>
+                        <div className="flex items-center gap-2 bg-slate-100 px-2 py-0.5 rounded-full">
                           <Database className="w-3 h-3 text-blue-500" />
-                          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-tighter">
+                          <span className="text-[10px] font-bold text-slate-600 uppercase tracking-tighter">
                             {drugs.length} Molécules • {rules.length} Règles
                             {rules.length < 700 && (
                               <span className="ml-1 text-amber-500 font-black animate-pulse" title="Mise à jour disponible">[*]</span>
@@ -1170,15 +1115,21 @@ export default function App() {
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                   
-                  <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:max-w-md">
+                  <motion.div 
+                    variants={{
+                      hidden: { opacity: 0, x: 20 },
+                      visible: { opacity: 1, x: 0 }
+                    }}
+                    className="flex flex-col sm:flex-row items-center gap-3 w-full md:max-w-md"
+                  >
                     <div className="relative flex-1 group">
                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 w-3.5 h-3.5 group-focus-within:text-blue-500 transition-colors" />
                       <input 
                         type="text"
                         placeholder="Filtrer par molécule ou classe..."
-                        className="w-full bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all text-xs font-bold shadow-sm"
+                        className="w-full bg-white border border-slate-100 rounded-xl py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all text-xs font-bold shadow-sm"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                       />
@@ -1203,92 +1154,113 @@ export default function App() {
                         <RefreshCw className="w-3.5 h-3.5" /> Synchroniser
                       </button>
                     )}
-                  </div>
+                  </motion.div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 relative z-10">
+                <motion.div 
+                  initial="hidden"
+                  animate="visible"
+                  variants={{
+                    visible: { transition: { staggerChildren: 0.05 } }
+                  }}
+                  className="grid grid-cols-1 gap-3 relative z-10"
+                >
                   {rules.length > 0 ? (
-                    filteredRules.map((rule, idx) => (
-                      <div 
-                        key={idx} 
-                        className={`bg-white dark:bg-slate-800 border transition-all overflow-hidden rounded-2xl ${expandedRule === idx ? 'border-blue-200 dark:border-blue-700' : 'border-slate-100 dark:border-slate-800 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'}`}
-                      >
-                        <button 
-                          onClick={() => setExpandedRule(expandedRule === idx ? null : idx)}
-                          className="w-full px-5 py-4 text-left flex items-center justify-between gap-4"
+                    <>
+                      {filteredRules.slice(0, displayLimit).map((rule, idx) => (
+                        <motion.div 
+                          key={idx} 
+                          variants={{
+                            hidden: { opacity: 0, y: 10 },
+                            visible: { opacity: 1, y: 0 }
+                          }}
+                          className={`bg-slate-50/70 backdrop-blur-md border transition-all overflow-hidden rounded-2xl ${expandedRule === idx ? 'border-blue-200/60 shadow-lg shadow-blue-500/5' : 'border-slate-200/40 hover:bg-slate-100/40'}`}
                         >
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm tracking-tight mb-1">
-                              {rule.targetA} / {rule.targetB}
-                            </h4>
-                            <div className="flex items-center gap-3">
-                              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded ${
-                                rule.constraintLevel === 'CI' ? 'bg-red-500 text-white' : 
-                                rule.constraintLevel === 'ASDEC' ? 'bg-orange-500 text-white' : 
-                                'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-400'
-                              }`}>
-                                {rule.constraintLevel}
-                              </span>
-                              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{rule.type}</span>
-                            </div>
-                          </div>
-                          <ChevronRight className={`w-4 h-4 text-slate-300 transition-transform ${expandedRule === idx ? 'rotate-90' : ''}`} />
-                        </button>
-
-                        <AnimatePresence>
-                          {expandedRule === idx && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              className="border-t border-slate-50 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-800/30 p-5"
-                            >
-                              <div className="space-y-4">
-                                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                                  <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Mécanisme</span>
-                                  {rule.mechanism}
-                                </p>
-                                
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div className="space-y-1">
-                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetA}</span>
-                                    <div className="flex flex-wrap gap-1">
-                                      {drugs.filter(d => d.name.toUpperCase() === rule.targetA.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetA.toUpperCase()))
-                                        .slice(0, 5).map(d => (
-                                          <span key={d.id} className="text-[10px] font-bold text-blue-600 bg-blue-50 dark:bg-blue-900/20 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-800">{d.name}</span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                  <div className="space-y-1">
-                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetB}</span>
-                                    <div className="flex flex-wrap gap-1">
-                                      {drugs.filter(d => d.name.toUpperCase() === rule.targetB.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetB.toUpperCase()))
-                                        .slice(0, 5).map(d => (
-                                          <span key={d.id} className="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-800">{d.name}</span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <div className="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                  <p className="text-xs font-bold text-slate-900 dark:text-white">{rule.recommendation}</p>
-                                </div>
+                          <button 
+                            onClick={() => setExpandedRule(expandedRule === idx ? null : idx)}
+                            className="w-full px-5 py-4 text-left flex items-center justify-between gap-4"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-bold text-slate-800 text-sm tracking-tight mb-1">
+                                {rule.targetA} / {rule.targetB}
+                              </h4>
+                              <div className="flex items-center gap-3">
+                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded ${
+                                  rule.constraintLevel === 'CI' ? 'bg-red-500 text-white' : 
+                                  rule.constraintLevel === 'ASDEC' ? 'bg-orange-500 text-white' : 
+                                  'bg-slate-100 text-slate-400'
+                                }`}>
+                                  {rule.constraintLevel}
+                                </span>
+                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{rule.type}</span>
                               </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    ))
+                            </div>
+                            <ChevronRight className={`w-4 h-4 text-slate-300 transition-transform ${expandedRule === idx ? 'rotate-90' : ''}`} />
+                          </button>
+  
+                          <AnimatePresence>
+                            {expandedRule === idx && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                className="border-t border-slate-50 bg-slate-50/30 p-5"
+                              >
+                                <div className="space-y-4">
+                                  <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Mécanisme</span>
+                                    {rule.mechanism}
+                                  </p>
+                                  
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetA}</span>
+                                      <div className="flex flex-wrap gap-1">
+                                        {drugs.filter(d => d.name.toUpperCase() === rule.targetA.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetA.toUpperCase()))
+                                          .slice(0, 5).map(d => (
+                                            <span key={d.id} className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">{d.name}</span>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetB}</span>
+                                      <div className="flex flex-wrap gap-1">
+                                        {drugs.filter(d => d.name.toUpperCase() === rule.targetB.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetB.toUpperCase()))
+                                          .slice(0, 5).map(d => (
+                                            <span key={d.id} className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">{d.name}</span>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  </div>
+  
+                                  <div className="p-3 bg-white/60 rounded-xl border border-slate-200/30">
+                                    <p className="text-xs font-bold text-slate-900">{rule.recommendation}</p>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </motion.div>
+                      ))}
+                      {filteredRules.length > displayLimit && (
+                        <button 
+                          onClick={() => setDisplayLimit(prev => prev + 50)}
+                          className="w-full py-4 bg-slate-100/50 hover:bg-slate-200/50 rounded-2xl text-[10px] font-black uppercase tracking-widest text-slate-400 transition-colors mt-4"
+                        >
+                          Afficher plus ({filteredRules.length - displayLimit} restants)
+                        </button>
+                      )}
+                    </>
                   ) : (
                     <div className="col-span-full py-20 text-center">
                       <RefreshCw className="w-10 h-10 text-slate-200 animate-spin mx-auto mb-4" />
                       <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Chargement du catalogue expert...</p>
                     </div>
                   )}
-                </div>
-              </div>
+                </motion.div>
+              </motion.div>
 
-                  <div className="bg-slate-900 dark:bg-slate-900 p-12 rounded-[2.5rem] text-white border border-slate-800 shadow-2xl">
+                  <div className="bg-slate-900 p-12 rounded-[2.5rem] text-white border border-slate-800 shadow-2xl">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                   <div className="space-y-6">
                     <h5 className="text-blue-400 font-black uppercase tracking-[0.3em] text-[10px]">Taxonomie des Risques</h5>
@@ -1340,53 +1312,53 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200/60 dark:border-slate-800 p-8 shadow-sm space-y-8 transition-all"
+              className="bg-slate-50/60 backdrop-blur-md rounded-[2rem] border border-slate-200/50 p-8 shadow-sm space-y-8 transition-all"
             >
-              <div className="flex items-center gap-3 border-b border-slate-50 dark:border-slate-800 pb-6">
+              <div className="flex items-center gap-3 border-b border-slate-50 pb-6">
                 <Activity className="w-5 h-5 text-blue-600" />
                 <h2 className="text-xl font-bold tracking-tight">Glossaire Médical</h2>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
                 <div className="space-y-4">
-                  <div className="p-5 rounded-2xl border border-slate-100 dark:border-slate-700">
-                    <h4 className="font-bold text-slate-900 dark:text-white mb-2">Substrat</h4>
-                    <p className="text-slate-600 dark:text-slate-400 text-xs font-medium leading-relaxed">Molécule métabolisée par une enzyme spécifique.</p>
+                  <div className="p-5 rounded-2xl border border-slate-200/40 bg-white/40">
+                    <h4 className="font-bold text-slate-900 mb-2">Substrat</h4>
+                    <p className="text-slate-600 text-xs font-medium leading-relaxed">Molécule métabolisée par une enzyme spécifique.</p>
                   </div>
-                  <div className="bg-red-50/30 dark:bg-red-950/10 p-5 rounded-2xl border border-red-100/50">
-                    <h4 className="font-bold text-red-900 dark:text-red-400 mb-2">Inhibiteur</h4>
+                  <div className="bg-red-50/30 p-5 rounded-2xl border border-red-100/50">
+                    <h4 className="font-bold text-red-900 mb-2">Inhibiteur</h4>
                     <p className="text-red-800/70 text-xs font-medium leading-relaxed">Agent réduisant l'activité enzymatique (risque de surdosage).</p>
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div className="bg-blue-50/30 dark:bg-blue-950/10 p-5 rounded-2xl border border-blue-100/50">
-                    <h4 className="font-bold text-blue-900 dark:text-blue-400 mb-2">Inducteur</h4>
+                  <div className="bg-blue-50/30 p-5 rounded-2xl border border-blue-100/50">
+                    <h4 className="font-bold text-blue-900 mb-2">Inducteur</h4>
                     <p className="text-blue-800/70 text-xs font-medium leading-relaxed">Agent stimulant l'expression enzymatique (risque de sous-dosage).</p>
                   </div>
-                  <div className="p-5 rounded-2xl border border-slate-100 dark:border-slate-700">
-                    <h4 className="font-bold text-slate-900 dark:text-white mb-2">P-glycoprotéine (Pgp)</h4>
-                    <p className="text-slate-600 dark:text-slate-400 text-xs font-medium leading-relaxed">Régule l'efflux intestinal des xénobiotiques.</p>
+                  <div className="p-5 rounded-2xl border border-slate-200/40 bg-white/40">
+                    <h4 className="font-bold text-slate-900 mb-2">P-glycoprotéine (Pgp)</h4>
+                    <p className="text-slate-600 text-xs font-medium leading-relaxed">Régule l'efflux intestinal des xénobiotiques.</p>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-8 border-t border-slate-100 dark:border-slate-800">
-                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
+              <div className="pt-8 border-t border-slate-100">
+                <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
                    <Database className="w-5 h-5 text-blue-600" />
                    Référentiels Experts
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700">
-                    <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-2 text-sm">
+                  <div className="bg-white/50 p-6 rounded-2xl border border-slate-200/40">
+                    <h4 className="font-bold text-slate-800 mb-2 flex items-center gap-2 text-sm">
                       <ShieldCheck className="w-4 h-4 text-green-500" /> ANSM
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium">Référence nationale pour les niveaux de contrainte (CI, ASDEC, PE, APEC).</p>
+                    <p className="text-[11px] text-slate-500 leading-relaxed font-medium">Référence nationale pour les niveaux de contrainte (CI, ASDEC, PE, APEC).</p>
                   </div>
-                  <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700">
-                    <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-2 text-sm">
+                  <div className="bg-white/50 p-6 rounded-2xl border border-slate-200/40">
+                    <h4 className="font-bold text-slate-800 mb-2 flex items-center gap-2 text-sm">
                       <Activity className="w-4 h-4 text-blue-500" /> HUG
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium">Référentiel suisse de pharmacogénomique sur les enzymes CYP450.</p>
+                    <p className="text-[11px] text-slate-500 leading-relaxed font-medium">Référentiel suisse de pharmacogénomique sur les enzymes CYP450.</p>
                   </div>
                 </div>
               </div>
@@ -1412,12 +1384,12 @@ export default function App() {
               </button>
 
               <div className="text-center space-y-4">
-                    <div className="w-16 h-16 bg-blue-600 dark:bg-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-2 shadow-lg shadow-blue-600/20">
+                    <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-2 shadow-lg shadow-blue-600/20">
                   <ShieldCheck className="w-10 h-10 text-blue-600" />
                 </div>
-                <h3 className="text-xl font-black text-slate-900">Installer Pharmailaka</h3>
+                <h3 className="text-xl font-black text-slate-900">Installer le module</h3>
                 <p className="text-sm text-slate-500 leading-relaxed">
-                  Pour une expérience "App" optimale et un accès hors ligne, installez Pharmailaka sur votre écran d'accueil.
+                  Pour une expérience optimale et un accès hors ligne, installez ce module sur votre écran d'accueil.
                 </p>
 
                 <div className="space-y-6 pt-4">
@@ -1489,7 +1461,7 @@ export default function App() {
 
                 <div className="w-full space-y-4 pt-2 max-h-[50vh] overflow-y-auto pr-2 scrollbar-hide">
                   {updates.map(update => (
-                    <div key={update.id} className="text-left p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-blue-100 dark:hover:border-blue-900 transition-all bg-white dark:bg-slate-900 group shadow-sm">
+                    <div key={update.id} className="text-left p-4 rounded-2xl border border-slate-100 hover:border-blue-100 transition-all bg-white group shadow-sm">
                       <div className="flex items-center justify-between mb-1">
                         <span className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${update.type === 'clinical' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
                           {update.type === 'clinical' ? 'Clinique' : 'Système'}
@@ -1514,53 +1486,50 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <footer className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 py-10 px-4 mb-20 lg:mb-0">
+      <footer className="bg-white border-t border-slate-100 py-10 px-4 mb-24">
         <div className="max-w-5xl mx-auto flex flex-col items-center text-center space-y-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-blue-600" />
-            <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest">Pharmailaka Expert</span>
-          </div>
-          <p className="text-[10px] text-slate-400 dark:text-slate-500 max-w-lg leading-relaxed uppercase tracking-wider font-semibold">
+          <p className="text-[10px] text-slate-400 max-w-lg leading-relaxed uppercase tracking-wider font-semibold">
             Aide à la prescription basée sur ANSM & HUG. L'expertise clinique humaine prévaut sur toute donnée automatisée.
           </p>
-          <div className="text-[8px] font-black text-slate-300 dark:text-slate-700 tracking-[0.3em] uppercase">
+          <div className="text-[8px] font-black text-slate-300 tracking-[0.3em] uppercase">
             © 2026 Pharmacopée Numérique
           </div>
         </div>
       </footer>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] safe-bottom bg-white/90 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 py-2">
-        <nav className="max-w-md mx-auto flex items-center justify-around gap-1 p-1">
+      {/* Global Navigation - Bottom Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-[60] safe-bottom bg-white/95 backdrop-blur-xl border-t border-slate-200 px-2 py-2 shadow-[0_-8px_30px_rgba(15,23,42,0.08)]">
+        <nav className="max-w-lg mx-auto flex items-center justify-around gap-1 p-1">
           <button 
             onClick={() => setActiveTab('search')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'search' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'search' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
           >
             <Search className={`w-5 h-5 mb-1 ${activeTab === 'search' ? 'fill-blue-600/10' : ''}`} />
             <span className="text-[9px] font-black uppercase tracking-tighter">Consult</span>
           </button>
           <button 
             onClick={() => setActiveTab('compare')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'compare' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'compare' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
           >
             <Activity className={`w-5 h-5 mb-1 ${activeTab === 'compare' ? 'fill-blue-600/10' : ''}`} />
             <span className="text-[9px] font-black uppercase tracking-tighter">Prescrire</span>
           </button>
           <button 
             onClick={() => setActiveTab('interactions')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'interactions' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'interactions' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
           >
             <AlertTriangle className={`w-5 h-5 mb-1 ${activeTab === 'interactions' ? 'fill-blue-600/10' : ''}`} />
             <span className="text-[9px] font-black uppercase tracking-tighter">Risques</span>
           </button>
           <button 
             onClick={() => setActiveTab('glossary')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'glossary' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'glossary' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
           >
             <BookOpen className={`w-5 h-5 mb-1 ${activeTab === 'glossary' ? 'fill-blue-600/10' : ''}`} />
-            <span className="text-[9px] font-black uppercase tracking-tighter">Lexique</span>
+            <span className="text-[9px] font-black uppercase tracking-tighter">Aide</span>
           </button>
+          <div className="w-px h-8 bg-slate-200 mx-1"></div>
         </nav>
       </div>
     </div>

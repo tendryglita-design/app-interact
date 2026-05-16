@@ -8,7 +8,8 @@
 
 @layer base {
   html, body, #root {
-    @apply h-full w-full overflow-hidden bg-slate-50 dark:bg-slate-950;
+    @apply h-full w-full overflow-hidden;
+    background: linear-gradient(135deg, #f8faff 0%, #e8eef4 100%);
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
     user-select: none;

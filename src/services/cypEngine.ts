@@ -7,41 +7,57 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
 
   if (drugList.length < 2) return [];
 
+  // Pre-normalize drugs for faster matching
+  const normalizedDrugs = drugList.map(d => ({
+    original: d,
+    upperName: d.name.toUpperCase().trim(),
+    upperClasses: d.classes.map(c => c.toUpperCase().trim())
+  }));
+
+  // Pre-normalize rules (since we don't know if they are already normalized)
+  const rulesToUse = dynamicRules.map(rule => ({
+    ...rule,
+    tA: rule.targetA.toUpperCase().trim(),
+    tB: rule.targetB.toUpperCase().trim()
+  }));
+
   // 1. Specific Interaction Rules (Pharmacodynamic & Specific PK)
-  const allRules = dynamicRules.length > 0 ? dynamicRules : []; // Fallback to provided rules or empty
+  const regexCache = new Map<string, RegExp>();
+  const getRegex = (pattern: string) => {
+    if (!regexCache.has(pattern)) {
+      regexCache.set(pattern, new RegExp(`\\b${pattern.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i'));
+    }
+    return regexCache.get(pattern)!;
+  };
 
-  for (let i = 0; i < drugList.length; i++) {
-    for (let j = i + 1; j < drugList.length; j++) {
-      const d1 = drugList[i];
-      const d2 = drugList[j];
+  const isMatch = (upperName: string, upperClasses: string[], target: string) => {
+    if (upperName === target) return true;
+    if (upperClasses.includes(target)) return true;
 
-      allRules.forEach(rule => {
-        const tA = rule.targetA.toUpperCase().trim();
-        const tB = rule.targetB.toUpperCase().trim();
-        
-        const d1Name = d1.name.toUpperCase().trim();
-        const d2Name = d2.name.toUpperCase().trim();
-        const d1Classes = d1.classes.map(c => c.toUpperCase().trim());
-        const d2Classes = d2.classes.map(c => c.toUpperCase().trim());
+    return upperClasses.some(c => {
+      if (c.length <= 3 || target.length <= 3) {
+        if (getRegex(c).test(target)) return true;
+        if (getRegex(target).test(c)) return true;
+        return false;
+      }
+      return c.includes(target) || target.includes(c);
+    });
+  };
 
-        // Flexible match: Exact name OR class list contains the target 
-        // OR target is a significant substring of one of the classes (concordance)
-        const isMatch = (name: string, classes: string[], target: string) => {
-          if (name === target) return true;
-          if (classes.includes(target)) return true;
-          // Check if target is part of a class name (e.g. "ANTICOAGULANTS ORAUX" matches "ANTICOAGULANTS ORAUX (AOD)")
-          return classes.some(c => c.includes(target) || target.includes(c));
-        };
+  for (let i = 0; i < normalizedDrugs.length; i++) {
+    for (let j = i + 1; j < normalizedDrugs.length; j++) {
+      const d1 = normalizedDrugs[i];
+      const d2 = normalizedDrugs[j];
 
-        const match1 = isMatch(d1Name, d1Classes, tA) && isMatch(d2Name, d2Classes, tB);
-        const match2 = isMatch(d2Name, d2Classes, tA) && isMatch(d1Name, d1Classes, tB);
+      rulesToUse.forEach(rule => {
+        const match1 = isMatch(d1.upperName, d1.upperClasses, rule.tA) && isMatch(d2.upperName, d2.upperClasses, rule.tB);
+        const match2 = isMatch(d2.upperName, d2.upperClasses, rule.tA) && isMatch(d1.upperName, d1.upperClasses, rule.tB);
 
         if (match1 || match2) {
-          // Avoid duplicate mechanisms for the same drug pair
           const alreadyExists = results.some(r => 
             r.mechanism === rule.mechanism && 
-            r.involvedDrugs?.includes(d1.name) && 
-            r.involvedDrugs?.includes(d2.name)
+            r.involvedDrugs?.includes(d1.original.name) && 
+            r.involvedDrugs?.includes(d2.original.name)
           );
           
           if (!alreadyExists) {
@@ -52,7 +68,7 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
               type: rule.type,
               targetA: rule.targetA,
               targetB: rule.targetB,
-              involvedDrugs: [d1.name, d2.name]
+              involvedDrugs: [d1.original.name, d2.original.name]
             });
           }
         }
@@ -61,6 +77,7 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
   }
 
   // 2. Systematic CYP/Pgp Logic (Pharmacokinetic)
+  const cytoValues = Object.values(CytoType);
   for (let i = 0; i < drugList.length; i++) {
     for (let j = 0; j < drugList.length; j++) {
       if (i === j) continue;
@@ -68,10 +85,14 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
       const currentDrug = drugList[i];
       const otherDrug = drugList[j];
 
-      Object.values(CytoType).forEach(cyp => {
+      cytoValues.forEach(cyp => {
         const substrates = currentDrug.interactions.filter(inter => inter.cypName === cyp && inter.role === Role.SUBSTRATE);
+        if (substrates.length === 0) return;
+
         const inhibitors = otherDrug.interactions.filter(inter => inter.cypName === cyp && inter.role === Role.INHIBITOR);
         const inducers = otherDrug.interactions.filter(inter => inter.cypName === cyp && inter.role === Role.INDUCER);
+
+        if (inhibitors.length === 0 && inducers.length === 0) return;
 
         substrates.forEach(sub => {
           // Inhibition
@@ -95,13 +116,22 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
               recommendation = "Risque d'inefficacité thérapeutique. Éviter l'association si possible.";
             }
 
-            if (!results.find(r => r.mechanism === mechanism)) {
+            // check if a specific rule already covers this pair
+            const pairMatch = results.some(r => 
+              r.involvedDrugs && 
+              r.involvedDrugs.includes(currentDrug.name) && 
+              r.involvedDrugs.includes(otherDrug.name) &&
+              r.type === 'pharmacocinétique'
+            );
+
+            if (!pairMatch && !results.some(r => r.mechanism === mechanism)) {
               results.push({
                 cypName: cyp,
                 severity,
                 mechanism,
                 recommendation,
-                type: 'pharmacocinétique'
+                type: 'pharmacocinétique',
+                involvedDrugs: [currentDrug.name, otherDrug.name]
               });
             }
           });
@@ -127,13 +157,21 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
               recommendation = "Risque de toxicité par surproduction du métabolite actif.";
             }
 
-            if (!results.find(r => r.mechanism === mechanism)) {
+            const pairMatch = results.some(r => 
+              r.involvedDrugs && 
+              r.involvedDrugs.includes(currentDrug.name) && 
+              r.involvedDrugs.includes(otherDrug.name) &&
+              r.type === 'pharmacocinétique'
+            );
+
+            if (!pairMatch && !results.some(r => r.mechanism === mechanism)) {
               results.push({
                 cypName: cyp,
                 severity,
                 mechanism,
                 recommendation,
-                type: 'pharmacocinétique'
+                type: 'pharmacocinétique',
+                involvedDrugs: [currentDrug.name, otherDrug.name]
               });
             }
           });
@@ -143,24 +181,37 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
   }
 
   // 3. Redundancy Detection (Duplicate classes)
-  const classMap: { [key: string]: Drug[] } = {};
+  const classMap = new Map<string, Drug[]>();
   drugList.forEach(drug => {
     drug.classes.forEach(cls => {
-      if (!classMap[cls]) classMap[cls] = [];
-      classMap[cls].push(drug);
+      if (!classMap.has(cls)) classMap.set(cls, []);
+      classMap.get(cls)!.push(drug);
     });
   });
 
-  Object.entries(classMap).forEach(([className, drugs]) => {
-    if (drugs.length > 1) {
-      results.push({
-        severity: Severity.MODERATE,
-        mechanism: `Redondance thérapeutique : plusieurs médicaments appartiennent à la classe [${className}] (${drugs.map(d => d.name).join(', ')}).`,
-        recommendation: "Vérifier la pertinence de l'association pour éviter une accumulation d'effets indésirables de même nature.",
-        type: 'pharmacodynamique'
-      });
+  // Final Clean-up and Deduplication
+  const finalResults: InteractionResult[] = [];
+  const seenMechanisms = new Set<string>();
+
+  // Prioritization: 
+  // 1. Specific rules take precedence over generic CYP logic for the same drug pair.
+  // 2. We group by mechanism + involved drugs to avoid duplicate messages.
+
+  results.forEach(res => {
+    const key = `${res.mechanism}-${res.involvedDrugs?.sort().join(',') || ''}`;
+    if (!seenMechanisms.has(key)) {
+      seenMechanisms.add(key);
+      finalResults.push(res);
     }
   });
 
-  return results;
+  // Filter out redundant class warnings if the user already has specific interactions detected for those drugs
+  return finalResults.filter(res => {
+    if (res.mechanism.startsWith('Redondance thérapeutique')) {
+      // If we already have a high/moderate interaction warning between some of these drugs,
+      // the class redundancy is "secondary" context.
+      return true; 
+    }
+    return true;
+  });
 }

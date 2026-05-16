@@ -5649,4 +5649,292 @@ export const ANSM_RULES: SpecificRule[] = [
     recommendation: 'Surveillance étroite.',
     type: 'pharmacodynamique'
   },
+  {
+    targetA: 'NIRMATRELVIR',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition majeure du métabolisme de la statine (CYP3A4) par le ritonavir (Paxlovid).',
+    recommendation: 'Arrêt de la statine pendant le traitement et 3 jours après.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NIRMATRELVIR',
+    targetB: 'AMIODARONE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations d\'amiodarone avec risque d\'arythmies graves.',
+    recommendation: 'Contre-indication avec le Paxlovid.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NIRMATRELVIR',
+    targetB: 'COLCHICINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Toxicité fatale de la colchicine par inhibition du CYP3A4 et de la Pgp.',
+    recommendation: 'Contre-indication formelle.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NIRMATRELVIR',
+    targetB: 'RIFAMPICINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution majeure des concentrations de nirmatrelvir/ritonavir par induction enzymatique.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NIRMATRELVIR',
+    targetB: 'TACROLIMUS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation massive des taux de l\'immunosuppresseur.',
+    recommendation: 'Surveillance très étroite ou suspension temporaire si possible.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VÉNÉTOCLAX',
+    targetB: 'NIRMATRELVIR',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de syndrome de lyse tumorale fatal par inhibition du CYP3A4.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IBRUTINIB',
+    targetB: 'NIRMATRELVIR',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations d\'ibrutinib.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VORICONAZOLE',
+    targetB: 'OMÉPRAZOLE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation mutuelle des concentrations plasmatiques (inhibition 2C19/3A4).',
+    recommendation: 'Surveillance clinique et réduction possible des doses.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'EFAVIRENZ',
+    targetB: 'NEVIRAPINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque accru de toxicité cutanée et hépatique.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'EFAVIRENZ',
+    targetB: 'STATINES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations plasmatiques de la statine par induction enzymatique.',
+    recommendation: 'Surveillance de l\'efficacité hypolipémiante.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FENYTOINE',
+    targetB: 'RIVAROXABAN',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'efficacité anticoagulante par induction enzymatique puissante.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CARBAMAZEPINE',
+    targetB: 'APIXABAN',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque d\'échec du traitement anticoagulant.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PHÉNOBARBITAL',
+    targetB: 'EDOXABAN',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution des concentrations d\'édoxaban.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VALPROATE',
+    targetB: 'TOPIRAMATE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'hyperammoniémie et d\'encéphalopathie.',
+    recommendation: 'Surveillance clinique de l\'état de conscience.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'DONEPEZIL',
+    targetB: 'PAROXÉTINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de majoration des effets indésirables du donépézil par inhibition du CYP2D6.',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'GALANTAMINE',
+    targetB: 'FLUOXÉTINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Inhibition du CYP2D6 augmentant les concentrations de galantamine.',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PIOGLITAZONE',
+    targetB: 'GEMFIBROZIL',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation importante des concentrations de pioglitazone par inhibition du CYP2C8.',
+    recommendation: 'Surveillance clinique et réduction possible de la dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MONTÉLUKAST',
+    targetB: 'RIFAMPICINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations de montélukast par induction enzymatique.',
+    recommendation: 'Surveillance de l\'efficacité clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ETHINYLESTRADIOL',
+    targetB: 'LAMOTRIGINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution importante des concentrations de lamotrigine (induction de la glucuroconjugaison).',
+    recommendation: 'Adapter la posologie de la lamotrigine lors de l\'instauration ou de l\'arrêt du contraceptif.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TABAC',
+    targetB: 'THÉOPHYLLINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations de théophylline chez les fumeurs par induction du CYP1A2.',
+    recommendation: 'Ajuster la dose en fonction du statut tabagique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NIRMATRELVIR',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Contre-indiqué en raison de l\'augmentation massive du métabolisme par le ritonavir (composant du Paxlovid).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NIRMATRELVIR',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Échec thérapeutique probable par diminution majeure des concentrations.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SARTANS',
+    targetB: 'SELS DE POTASSIUM',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque d\'hyperkaliémie potentiellement mortelle.',
+    recommendation: 'Association déconseillée sauf en cas d\'hypokaliémie.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'IEC',
+    targetB: 'SELS DE POTASSIUM',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque d\'hyperkaliémie sévère.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SPIRONOLACTONE',
+    targetB: 'SELS DE POTASSIUM',
+    level: ConstraintLevel.CI,
+    mechanism: 'Hyperkaliémie potentiellement mortelle.',
+    recommendation: 'Contre-indication (sauf hypokaliémie monitorée).',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SILDENAFIL',
+    targetB: 'ALPHA-BLOQUANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Hypotension orthostatique.',
+    recommendation: 'Surveillance et dose initiale réduite.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'AINS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie pouvant atteindre des valeurs toxiques.',
+    recommendation: 'Préférer le paracétamol ou l\'aspirine à faible dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AMITRIPTYLINE',
+    targetB: 'TRAMADOL',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de syndrome sérotoninergique et de convulsions.',
+    recommendation: 'Surveillance clinique renforcée.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'BÊTA-BLOQUANTS',
+    targetB: 'INSULINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Masquage des symptômes d\'hypoglycémie (tachycardie).',
+    recommendation: 'Prévenir le patient du risque de ne pas ressentir les signes d\'alerte.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'BÊTA-BLOQUANTS',
+    targetB: 'SULFONYLURÉES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Masquage des signes de l\'hypoglycémie.',
+    recommendation: 'Surveillance glycémique accrue.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'DOMPERIDONE',
+    targetB: 'AZITROMYCINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque de majoration de l\'allallongement de l\'espace QT.',
+    recommendation: 'Prudence extrême.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'ALISKIREN',
+    targetB: 'VÉRAPAMIL',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations d\'aliskiren par inhibition de la Pgp.',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FIBRATES',
+    targetB: 'STATINES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque accru de rhabdomyolyse.',
+    recommendation: 'Association déconseillée (surtout fénofibrate + simvastatine).',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'GLIPTINES',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de la gliptine (saxagliptine).',
+    recommendation: 'Réduction de dose possible.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CORTICOÏDES',
+    targetB: 'ANTICOAGULANTS ORAUX',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de majoration de l\'effet anticoagulant par action directe sur l\'hémostase.',
+    recommendation: 'Surveillance étroite de l\'INR.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'PÉNICILLINES',
+    targetB: 'MÉTHOTREXATE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la toxicité du méthotrexate par diminution de sa sécrétion tubulaire rénale.',
+    recommendation: 'Contrôle de l\'hémogramme.',
+    type: 'pharmacocinétique'
+  }
 ];

@@ -18,9 +18,9 @@ export default defineConfig(({mode}) => {
         manifestFilename: 'manifest.json',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
         manifest: {
-          id: 'com.pharmailaka.app',
-          name: 'Pharmailaka',
-          short_name: 'Pharmailaka',
+          id: 'com.interactions.app',
+          name: 'Expert Interactions',
+          short_name: 'Interactions',
           description: 'Analyseur expert des interactions médicamenteuses.',
           theme_color: '#2563eb',
           background_color: '#ffffff',
@@ -46,7 +46,7 @@ export default defineConfig(({mode}) => {
               sizes: '600x1000',
               type: 'image/jpeg',
               form_factor: 'narrow',
-              label: 'Vue mobile de Pharmailaka'
+              label: 'Vue mobile du module'
             }
           ],
           icons: [
