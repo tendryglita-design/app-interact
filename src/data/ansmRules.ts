@@ -5936,5 +5936,2085 @@ export const ANSM_RULES: SpecificRule[] = [
     mechanism: 'Augmentation de la toxicité du méthotrexate par diminution de sa sécrétion tubulaire rénale.',
     recommendation: 'Contrôle de l\'hémogramme.',
     type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ISRS',
+    targetB: 'TRAMADOL',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de syndrome sérotoninergique et de convulsions.',
+    recommendation: 'Surveillance clinique. Prudence.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'DIURETIQUES THIAZIDIQUES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Réduction de la clairance rénale du lithium avec risque de toxicité.',
+    recommendation: 'Surveillance étroite de la lithémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MACROLIDES',
+    targetB: 'STATINES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque accru de rhabdomyolyse par inhibition du métabolisme de la statine.',
+    recommendation: 'Suspendre la statine pendant le traitement antibiotique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AMIODARONE',
+    targetB: 'BÊTA-BLOQUANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Troubles de l\'automatisme et de la conduction (effet additif).',
+    recommendation: 'Surveillance ECG et clinique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'QUINOLONES',
+    targetB: 'CATIONS POLYVALENTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption digestive des quinolones.',
+    recommendation: 'Prendre à distance (2h min).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SGLT2 INHIBITEURS',
+    targetB: 'INSULINES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'acidocétose diabétique euglycémique.',
+    recommendation: 'Surveillance des corps cétoniques.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'INHIBITEURS DE LA PGP',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration des effets indésirables de la colchicine (toxicité neuromusculaire).',
+    recommendation: 'Contre-indication en cas d\'insuffisance rénale/hépatique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ACIDE ACÉTYLSALICYLIQUE',
+    targetB: 'MÉTHOTREXATE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration de la toxicité hématologique du méthotrexate.',
+    recommendation: 'Contre-indication aux doses de méthotrexate > 20mg/semaine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LÉVODOPA',
+    targetB: 'NEUROLEPTIQUES',
+    level: ConstraintLevel.CI,
+    mechanism: 'Antagonisme réciproque de la lévodopa et des neuroleptiques.',
+    recommendation: 'Contre-indication (sauf clozapine).',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SOUFRÉ (SULFAMÉTHOXAZOLE)',
+    targetB: 'AVK',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Majoration de l\'effet de l\'anticoagulant oral et du risque hémorragique.',
+    recommendation: 'Contrôler l\'INR plus fréquemment.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'METFORMINE',
+    targetB: 'PRODUITS DE CONTRASTE IODÉS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'acidose lactique en cas d\'insuffisance rénale induite par le produit de contraste.',
+    recommendation: 'Arrêter la metformine 48h avant/après l\'examen.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'ANTIDÉPRESSEURS TRICYCLIQUES',
+    targetB: 'IMAO',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de choc, de convulsions ou de syndrome sérotoninergique.',
+    recommendation: 'Respecter un intervalle de 15 jours entre les deux.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'BÊTA-BLOQUANTS',
+    targetB: 'VÉRAPAMIL',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Troubles de l\'automatisme, de la conduction et insuffisance cardiaque.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'DÉRIVÉS DE L\'ERGOT DE SEIGLE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque d\'ergotisme (ischémie des extrémités) par inhibition du métabolisme de l\'ergoté.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ANTACIDES',
+    targetB: 'QUINOLONES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption digestive des quinolones par formation de complexes.',
+    recommendation: 'Prendre l\'antacide au moins 2h après la quinolone.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AGONISTES DOPAMINERGIQUES',
+    targetB: 'NEUROLEPTIQUES',
+    level: ConstraintLevel.CI,
+    mechanism: 'Antagonisme réciproque des effets.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'ORLISTAT',
+    targetB: 'ANTICOAGULANTS ORAUX',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de diminution de l\'absorption de la vitamine K et majoration de l\'effet de l\'anticoagulant.',
+    recommendation: 'Surveillance de l\'INR.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CORTICOÏDES',
+    targetB: 'AINS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation du risque d\'ulcère gastro-duodénal et d\'hémorragie digestive.',
+    recommendation: 'Prudence, envisager une protection gastrique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'LÉTHYROXINE',
+    targetB: 'SELS DE FER',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption de la lévothyroxine par formation de complexes.',
+    recommendation: 'Prendre à distance (plus de 2h).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ISRS',
+    targetB: 'AINS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque hémorragique (surtout digestif).',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'INHIBITEURS DE JAK',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de l\'inhibiteur de JAK.',
+    recommendation: 'Réduire la dose de 50% (ex: ruxolitinib).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CGRP ANTAGONISTES',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation massive des concentrations du gepant.',
+    recommendation: 'Éviter l\'association ou espacer les doses.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ALISKIREN',
+    targetB: 'CICLOSPORINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations d\'aliskiren par inhibition de la Pgp.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MILLEPERTUIS',
+    targetB: 'CONTRACEPTIFS ORAUX',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de grossesse par induction enzymatique diminuant l\'efficacité du contraceptif.',
+    recommendation: 'Contre-indication. Utiliser une autre méthode contraceptive.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ALLOPURINOL',
+    targetB: 'AZATHIOPRINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de toxicité hématologique sévère par inhibition du métabolisme de l\'azathioprine.',
+    recommendation: 'Contre-indication (ou réduction massive de dose monitorée).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LETERMOVIR',
+    targetB: 'CICLOSPORINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation importante des concentrations de letermovir (par inhibition de l\'OATP1B1/3).',
+    recommendation: 'Réduction de dose de letermovir à 240 mg/jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LETERMOVIR',
+    targetB: 'PIMOZIDE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de troubles du rythme ventriculaire par inhibition du métabolisme du pimozide par le letermovir.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ABEMACICLIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations d\'abémaciclib.',
+    recommendation: 'Réduire la dose d\'abémaciclib à 100 mg deux fois par jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PALBOCICLIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de palbociclib.',
+    recommendation: 'Éviter l\'association ou surveiller étroitement la toxicité hématologique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RIBOCICLIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations de ribociclib.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ENZALUTAMIDE',
+    targetB: 'SUBSTRATS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution très importante des concentrations du substrat par induction enzymatique puissante.',
+    recommendation: 'Association déconseillée pour les substrats à marge thérapeutique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ACIDE BEMPÉDOÏQUE',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de simvastatine (risque de rhabdomyolyse).',
+    recommendation: 'Limiter la dose de simvastatine à 20 mg/jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SGLT2 INHIBITEURS',
+    targetB: 'DIURETIQUES DE L\'ANSE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de déshydratation et d\'hypotension (synergie d\'effet).',
+    recommendation: 'Surveillance de l\'état d\'hydratation et de la pression artérielle.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'MARAVIROC',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de maraviroc.',
+    recommendation: 'Réduire la dose de maraviroc à 150 mg deux fois par jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MARAVIROC',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations de maraviroc.',
+    recommendation: 'Augmenter la dose de maraviroc à 600 mg deux fois par jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NILOTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations de nilotinib (risque de toxicité grave, allongement du QT).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NILOTINIB',
+    targetB: 'INHIBITEURS DE LA POMPE À PROTONS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de la solubilité et de l\'absorption du nilotinib (pH-dépendante).',
+    recommendation: 'Éviter l\'association. Utiliser des anti-H2 ou des antacides à distance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PONATINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de ponatinib.',
+    recommendation: 'Réduire la dose de ponatinib (à 30 mg ou 15 mg selon la dose initiale).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'BOSUTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations de bosutinib.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AXITINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations d\'axitinib.',
+    recommendation: 'Réduire la dose d\'axitinib d\'environ 50%.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PAZOPANIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de pazopanib.',
+    recommendation: 'Éviter l\'association ou réduire la dose de pazopanib à 400 mg.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ZANUBRUTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de zanubrutinib.',
+    recommendation: 'Réduire la dose de zanubrutinib à 80 mg une fois par jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FOSTEMSAVIR',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution majeure des concentrations du métabolite actif du fostemsavir.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LERCANIDIPINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations de lercanidipine par inhibition de son métabolisme.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CONTRACEPTIFS ORAUX',
+    targetB: 'INHIBITEURS DE PROTÉASE (VIH)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque de diminution de l\'efficacité contraceptive (pour certains IP comme le ritonavir).',
+    recommendation: 'Utiliser une méthode barrière complémentaire.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TUCATINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de tucatinib.',
+    recommendation: 'Éviter l\'association ou réduire la dose de tucatinib.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NERATINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations de neratinib.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LAPATINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de lapatinib.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VÉMURAFÉNIB',
+    targetB: 'SUBSTRATS DU CYP1A2',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations du substrat (ex: caféine, duloxétine) par inhibition du CYP1A2.',
+    recommendation: 'Surveillance de la tolérance du substrat.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TRIPTANS',
+    targetB: 'IMAO',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de syndrome sérotoninergique et de vasoconstriction coronarienne.',
+    recommendation: 'Respecter un délai de 15 jours entre les deux.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'RIZATRIPTAN',
+    targetB: 'PROPRANOLOL',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Doublement des concentrations de rizatriptan.',
+    recommendation: 'Réduire la dose de rizatriptan à 5 mg.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SIMVASTATINE',
+    targetB: 'JUS DE PAMPLEMOUSSE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de simvastatine (risque de rhabdomyolyse).',
+    recommendation: 'Contre-indication. Éviter toute consommation de pamplemousse.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ATORVASTATINE',
+    targetB: 'JUS DE PAMPLEMOUSSE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations d\'atorvastatine.',
+    recommendation: 'Ne pas dépasser 200ml de jus par jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MAVACAMTEN',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP2C19',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de mavacamten (risque d\'insuffisance cardiaque par effet inotrope négatif excessif).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'STIRIPENTOL',
+    targetB: 'CLOBAZAM',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de clobazam et de son métabolite actif par inhibition du CYP2C19.',
+    recommendation: 'Réduction de la dose de clobazam (souvent de moitié).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FINÉRÉNONE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations de finérénone (risque d\'hyperkaliémie).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IVACAFTOR',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation massive des concentrations d\'ivacaftor.',
+    recommendation: 'Réduire drastiquement la fréquence d\'administration (ex: 2 fois par semaine au lieu de 2 fois par jour).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'NIRAPARIB',
+    targetB: 'ANTICOAGULANTS ORAUX',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque accru d\'hémorragie par effet additif sur l\'hémostase et risque de thrombopénie sous niraparib.',
+    recommendation: 'Surveillance étroite de l\'hémogramme et des signes de saignement.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'VÉRAPAMIL',
+    targetB: 'DIGOXINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de digoxine par inhibition de la Pgp et effet additif sur la conduction.',
+    recommendation: 'Réduire la dose de digoxine de 30-50% et surveiller l\'ECG.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'AINS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie par diminution de l\'excrétion rénale du lithium (risque de toxicité).',
+    recommendation: 'Surveillance étroite de la lithémie. Éviter si possible.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AMPHÉTAMINES',
+    targetB: 'IMAO',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de crise hypertensive sévère (syndrome adrénergique).',
+    recommendation: 'Contre-indication absolue. Respecter 15 jours d\'intervalle.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration majeure de la toxicité de la colchicine (fatalités rapportées).',
+    recommendation: 'Contre-indication absolue chez l\'insuffisant rénal ou hépatique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VOCLOSPORINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de voclosporine.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ADAGRASIB',
+    targetB: 'SUBSTRATS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation très importante des concentrations du substrat par inhibition puissante du CYP3A4.',
+    recommendation: 'Éviter l\'association avec des substrats à marge thérapeutique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SOTORASIB',
+    targetB: 'INHIBITEURS DE LA POMPE À PROTONS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de la solubilité et de l\'absorption du sotorasib par augmentation du pH gastrique.',
+    recommendation: 'Éviter l\'association. Utiliser des anti-H2 ou antacides à distance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MOBOCERTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations de mobocertinib.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TEPOTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DE LA PGP',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de tépotinib.',
+    recommendation: 'Surveillance clinique et réduction de dose si nécessaire.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PRALSETINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de pralsetinib.',
+    recommendation: 'Éviter l\'association ou réduire la dose de pralsetinib.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PEMIGATINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de pemigatinib.',
+    recommendation: 'Éviter l\'association ou réduire la dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LÉTHYROXINE',
+    targetB: 'CALCIUM (SOUVENT IV)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption de la lévothyroxine par formation de complexes insolubles.',
+    recommendation: 'Prendre à distance (au moins 2h).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CURARES',
+    targetB: 'ANTIBIOTIQUES AMINOSIDES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Potentialisation du bloc neuromusculaire.',
+    recommendation: 'Surveillance de la fonction respiratoire.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'CÉNOBAMATE',
+    targetB: 'SUBSTRATS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations du substrat par induction du CYP3A4 (ex: contraceptifs, statines).',
+    recommendation: 'Surveillance de l\'efficacité du substrat.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MARIBAVIR',
+    targetB: 'GANCICLOVIR',
+    level: ConstraintLevel.CI,
+    mechanism: 'Antagonisme de l\'effet antiviral du ganciclovir/valganciclovir par le maribavir.',
+    recommendation: 'Association déconseillée/Contre-indiquée.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'PAXLOVID',
+    targetB: 'SUBSTRATS À MARGE THÉRAPEUTIQUE ÉTROITE DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de toxicité fatale par inhibition massive du métabolisme du substrat par le ritonavir.',
+    recommendation: 'Contre-indication absolue (ex: amiodarone, simvastatine, colchicine).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ASCIMINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations d\'asciminib.',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LAROTRECTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation très importante des concentrations de larotrectinib.',
+    recommendation: 'Éviter l\'association ou réduire la dose de 50%.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ENTRECTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations d\'entrectinib.',
+    recommendation: 'Éviter l\'association ou réduire la dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SARTANS',
+    targetB: 'LITHIUM',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie (toxicité du lithium par réduction de l\'élimination rénale).',
+    recommendation: 'Surveillance étroite de la lithémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DIGOXINE',
+    targetB: 'AMIODARONE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de digoxine (inhibition Pgp) et risque de bradycardie.',
+    recommendation: 'Réduire la dose de digoxine de 50% et monitorer.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SOUFRÉ (SULFAMÉTHOXAZOLE)',
+    targetB: 'SULFONYLURÉES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque d\'hypoglycémie sévère (déplacement de liaison protéique et inhibition métabolique).',
+    recommendation: 'Contrôler la glycémie plus souvent.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'HALOFANTRINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque majeur de troubles du rythme ventriculaire (torsades de pointe) par inhibition du métabolisme de l\'halofantrine.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PITOLISANT',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution très importante des concentrations de pitolisant.',
+    recommendation: 'Éviter l\'association.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PITOLISANT',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP2D6',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de pitolisant.',
+    recommendation: 'Réduction de dose de pitolisant de moitié.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DIURÉTIQUES ÉPARGNEURS DE POTASSIUM',
+    targetB: 'INHIBITEURS DE L\'ENZYME DE CONVERSION (IEC)',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'hyperkaliémie potentiellement mortelle, surtout en cas d\'insuffisance rénale.',
+    recommendation: 'Surveillance étroite de la kaliémie.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'DIURÉTIQUES ÉPARGNEURS DE POTASSIUM',
+    targetB: 'SARTANS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'hyperkaliémie sévère.',
+    recommendation: 'Surveillance étroite de la kaliémie.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'BISPHOSPHONATES',
+    targetB: 'CATIONS POLYVALENTS (CALCIUM, MAGNÉSIUM, FER)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption des bisphosphonates.',
+    recommendation: 'Prendre à distance (au moins 2h).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'STATINES',
+    targetB: 'FIBRATES (GEMFIBROZIL)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque accru de rhabdomyolyse par inhibition de la glucuroconjugaison de la statine.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PROBENECIDE',
+    targetB: 'MÉTHOTREXATE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation de la toxicité du méthotrexate par inhibition de sa sécrétion tubulaire.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'Voxelotor',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution importante des concentrations de voxelotor.',
+    recommendation: 'Éviter l\'association ou adapter la dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AINS',
+    targetB: 'DIURÉTIQUES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque d\'insuffisance rénale aiguë chez le patient déshydraté et réduction de l\'effet antihypertenseur.',
+    recommendation: 'Hydrater et surveiller la fonction rénale.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'AINS',
+    targetB: 'INHIBITEURS DE L\'ENZYME DE CONVERSION (IEC)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque d\'insuffisance rénale aiguë (diminution de la filtration glomérulaire par inhibition des prostaglandines vasodilatatrices).',
+    recommendation: 'Surveillance de la fonction rénale et hydratation.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'LOMITAPIDE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations de lomitapide (risque de toxicité hépatique).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ALPELISIB',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution importante des concentrations d\'alpelisib.',
+    recommendation: 'Éviter l\'association.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CYP3A4 SUBSTRATS',
+    targetB: 'ALPELISIB',
+    level: ConstraintLevel.PE,
+    mechanism: 'Alpelisib peut induire modérément le CYP3A4, diminuant l\'effet des substrats.',
+    recommendation: 'Prudence avec les substrats à marge thérapeutique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RÉSINES ENCHÉLATRICES',
+    targetB: 'AUTRES MÉDICAMENTS ORAUX',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption de nombreux médicaments par complexation.',
+    recommendation: 'Prendre les autres médicaments 1h avant ou 4h après la résine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'STATINES',
+    targetB: 'CICLOSPORINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive du risque de rhabdomyolyse.',
+    recommendation: 'Contre-indication ou surveillance très étroite (selon la statine).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'EZETIMIBE',
+    targetB: 'CICLOSPORINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations d\'ézétimibe.',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ISRS',
+    targetB: 'ANTICOAGULANTS ORAUX',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque hémorragique par inhibition de la capture de sérotonine dans les plaquettes.',
+    recommendation: 'Surveillance clinique des signes de saignement.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'IDELALISIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations d\'idelalisib.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SUBSTRATS DU CYP3A4',
+    targetB: 'IDELALISIB',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition puissante du CYP3A4 par l\'idélalisib.',
+    recommendation: 'Contre-indication avec les substrats à marge thérapeutique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ABROCITINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP2C19',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations d\'abrocitinib.',
+    recommendation: 'Réduire la dose de 50%.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FEDRATINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de fedratinib.',
+    recommendation: 'Réduire la dose ou monitorer étroitement.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'GENTAMICINE',
+    targetB: 'DIURÉTIQUES DE L\'ANSE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque d\'ototoxicité et de néphrotoxicité.',
+    recommendation: 'Surveillance de la fonction rénale et de l\'audition.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'VANCOMYCINE',
+    targetB: 'AMINOSIDES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Potentialisation de la néphrotoxicité.',
+    recommendation: 'Surveillance étroite de la créatininémie.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'STATINES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation du risque de toxicité musculaire (rhabdomyolyse).',
+    recommendation: 'Surveillance clinique des douleurs musculaires.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'INHIBITEURS DE L\'ENZYME DE CONVERSION (IEC)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie avec risque de toxicité.',
+    recommendation: 'Surveillance étroite de la lithémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'WARFARINE',
+    targetB: 'AINS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation majeure du risque hémorragie (anti-agrégant + anticoagulant + agression muqueuse).',
+    recommendation: 'Association déconseillée ou surveillance clinique extrêmement rigoureuse.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'VALPROATE',
+    targetB: 'SALICYLÉS (ASPIRINE)',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation de la fraction libre de l\'acide valproïque par déplacement de sa liaison aux protéines plasmatiques.',
+    recommendation: 'Surveillance clinique et biologique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PIRFENIDONE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP1A2',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations de pirfénidone (ex: fluvoxamine).',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PIRFENIDONE',
+    targetB: 'FUMÉE DE TABAC',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations de pirfénidone par induction du CYP1A2.',
+    recommendation: 'Encourager le sevrage tabagique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SIPONIMOD',
+    targetB: 'INHIBITEURS MODÉRÉS À PUISSANTS DU CYP2C9 ET DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de siponimod.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TERIFLUNOMIDE',
+    targetB: 'SUBSTRATS DU CYP2C8',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations du substrat (ex: répaglinide, pioglitazone) par inhibition du CYP2C8.',
+    recommendation: 'Surveillance clinique et réduction de dose du substrat si besoin.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RÉPAGLINIDE',
+    targetB: 'GEMFIBROZIL',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante (8 fois) des concentrations de répaglinide par inhibition du CYP2C8.',
+    recommendation: 'Contre-indication absolue (risque d\'hypoglycémie sévère).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TICAGRELOR',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de ticagrélor (risque hémorragique majeur).',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SERTRALINE',
+    targetB: 'IMAO',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de syndrome sérotoninergique potentiellement fatal.',
+    recommendation: 'Contre-indication. Respecter un intervalle de 14 jours.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SILDÉNAFIL',
+    targetB: 'DÉRIVÉS NITRÉS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque d\'hypotension sévère et fatale par synergie d\'effet sur la voie NO/GMPc.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'VÉRAPAMIL',
+    targetB: 'BETA-BLOQUANTS (DANS L\'INSUFFISANCE CARDIAQUE)',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de défaillance cardiaque grave et de troubles de la conduction (effet inotrope et dromotrope négatif additif).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'AINS',
+    targetB: 'GLUCOCORTICOÏDES (PAR VOIE GÉNÉRALE)',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque d\'ulcère gastroduodénal et d\'hémorragie digestive.',
+    recommendation: 'Surveillance et/ou protection gastrique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SOFOSBUVIR',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution des concentrations de sofosbuvir avec risque de perte d\'efficacité.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VELPATASVIR',
+    targetB: 'INHIBITEURS DE LA POMPE À PROTONS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution de l\'absorption du velpatasvir par augmentation du pH gastrique.',
+    recommendation: 'Prendre l\'IPP en même temps que le velpatasvir (pas à distance) et ne pas dépasser 20mg d\'oméprazole.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'GLECAPREVIR',
+    targetB: 'ATORVASTATINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations d\'atorvastatine par inhibition des transporteurs OATP1B1/3.',
+    recommendation: 'Ne pas dépasser 10mg d\'atorvastatine ou surveiller étroitement.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TOPIRAMATE',
+    targetB: 'OESTROPROGESTATIFS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution de l\'efficacité contraceptive à des doses de topiramate >= 200mg/j.',
+    recommendation: 'Utiliser une méthode barrière complémentaire.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ETRAVIRINE',
+    targetB: 'CLOPIDOGREL',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'efficacité du clopidogrel par inhibition de sa bioactivation par le CYP2C19.',
+    recommendation: 'Éviter l\'association si possible.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MARAVIROC',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation très importante des concentrations de maraviroc.',
+    recommendation: 'Réduire la dose de maraviroc à 150mg deux fois par jour.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RILPIVIRINE',
+    targetB: 'INHIBITEURS DE LA POMPE À PROTONS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution majeure de l\'absorption de la rilpivirine.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VALPROATE',
+    targetB: 'OESTROGÈNES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution des concentrations de valproate par induction de sa glucuroconjugaison.',
+    recommendation: 'Surveillance des concentrations de valproate et adaptation de dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'BÉTA-BLOQUANTS',
+    targetB: 'BÉTA-2 MIMÉTIQUES',
+    level: ConstraintLevel.CI,
+    mechanism: 'Antagonisme des effets bronchodilatateurs (risque de bronchospasme sévère chez l\'asthmatique).',
+    recommendation: 'Contre-indication chez l\'asthmatique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'INHIBITEURS DE LA CHOLINESTÉRASE',
+    targetB: 'BÉTA-BLOQUANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de bradycardie excessive et de syncope.',
+    recommendation: 'Surveillance clinique et de la fréquence cardiaque.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'DIURÉTIQUES THIAZIDIQUES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie par réduction de la clairance rénale du lithium.',
+    recommendation: 'Surveillance étroite de la lithémie. Réduction de dose du lithium.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SILDÉNAFIL',
+    targetB: 'ALPHA-BLOQUANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'hypotension orthostatique symptomatique.',
+    recommendation: 'Stabilité du traitement alpha-bloquant avant d\'initier le sildénafil à dose faible (25mg).',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'DABIGATRAN',
+    targetB: 'INHIBITEURS PUISSANTS DE LA P-GP',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration majeure des concentrations de dabigatran (risque hémorragique).',
+    recommendation: 'Contre-indication (ex: kétoconazole, dronédarone).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'BÉTA-BLOQUANTS',
+    targetB: 'AMIODARONE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque de troubles de la contractilité, de l\'automatisme et de la conduction.',
+    recommendation: 'Surveillance clinique et ECG.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'FLÉCAÏNIDE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP2D6',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de flécaïnide.',
+    recommendation: 'Surveillance clinique et ECG. Réduction de dose de flécaïnide si besoin.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TAMOXIFÈNE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP2D6',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution des concentrations du métabolite actif (endoxifène) avec risque de perte d\'efficacité du tamoxifène par inhibition du CYP2D6.',
+    recommendation: 'Éviter l\'association si possible (ex: privilégier la paroxétine à la sertraline ou inversement, ou utiliser d\'autres antidépresseurs).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DOMPÉRIDONE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque accru de troubles du rythme ventriculaire (allongement de l\'intervalle QT) par augmentation des concentrations de dompéridone.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MILLEPERTUIS',
+    targetB: 'CONTRACEPTIFS ORAUX',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de grossesse par diminution des concentrations de l\'hormone contraceptive (induction enzymatique puissante).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MILLEPERTUIS',
+    targetB: 'INHIBITEURS DE LA PROTÉASE (VIH)',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution massive des concentrations de l\'antiviral avec risque d\'échec thérapeutique et de résistance.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TIMOLOL (COLLYRE)',
+    targetB: 'BÉTA-BLOQUANTS (VOIE GÉNÉRALE)',
+    level: ConstraintLevel.PE,
+    mechanism: 'Addition des effets béta-bloquants systémiques (bradycardie, hypotension).',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'ULIPRISTAL',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution majeure de l\'efficacité de l\'ulipristal.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MIFÉPRISTONE',
+    targetB: 'SUBSTRATS DU CYP3A4 À MARGE THÉRAPEUTIQUE ÉTROITE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'augmentation des concentrations du substrat par inhibition puissante du CYP3A4 par la mifépristone.',
+    recommendation: 'Prudence et surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ONDANSÉTRON',
+    targetB: 'AUTRES MÉDICAMENTS ALLONGEANT LE QT',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque majoré de troubles du rythme ventriculaire.',
+    recommendation: 'Surveillance ECG.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'METFORMINE',
+    targetB: 'PRODUITS DE CONTRASTE IODÉS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'acidose lactique en cas d\'insuffisance rénale fonctionnelle provoquée par l\'examen radiologique.',
+    recommendation: 'Arrêter la metformine 48h avant l\'examen et ne reprendre qu\'après vérification de la fonction rénale.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SULFONYLURÉES',
+    targetB: 'MICONAZOLE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de la sulfonylurée avec risque d\'hypoglycémie sévère, voire fatale.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'INHIBITEURS DU SGLT2',
+    targetB: 'DIURÉTIQUES DE L\'ANSE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque de déshydratation et d\'hypotension orthostatique.',
+    recommendation: 'Surveillance clinique et de la tension artérielle.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'FINÉRÉNONE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de finérénone avec risque d\'hyperkaliémie sévère.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FINÉRÉNONE',
+    targetB: 'INHIBITEURS MODÉRÉS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de finérénone.',
+    recommendation: 'Surveillance étroite de la kaliémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TUCATINIB',
+    targetB: 'SUBSTRATS DU CYP3A4 À MARGE THÉRAPEUTIQUE ÉTROITE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition puissante du CYP3A4 par le tucatinib.',
+    recommendation: 'Contre-indication ou surveillance très étroite (ex: sirolimus, tacrolimus).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'POSACONAZOLE',
+    targetB: 'SIROLIMUS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de sirolimus par inhibition du CYP3A4 et de la P-gp.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DARIDOREXANT',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation très importante des concentrations de daridorexant.',
+    recommendation: 'Éviter l\'association.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'OMÉPRAZOLE',
+    targetB: 'CLOPIDOGREL',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'effet antiagrégant du clopidogrel par inhibition de son activation métabolique (CYP2C19).',
+    recommendation: 'Association déconseillée avec l\'oméprazole et l\'ésoméprazole. Privilégier le pantoprazole.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'WARFARINE',
+    targetB: 'FLUOROURACILE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation rapide et importante de l\'effet anticoagulant avec risque hémorragique majeur.',
+    recommendation: 'Contrôle très fréquent de l\'INR.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'LEVOTHYROXINE',
+    targetB: 'CATIONS POLYVALENTS (FER, CALCIUM)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption de la lévothyroxine.',
+    recommendation: 'Prendre à distance (au moins 2h).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ISAVUCONAZOLE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution massive des concentrations d\'isavuconazole.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MÉTHOTREXATE',
+    targetB: 'PENICILLINES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Réduction de la clairance rénale du méthotrexate.',
+    recommendation: 'Surveillance de la toxicité du méthotrexate.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'AINS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie (diminution de l\'excrétion rénale de lithium).',
+    recommendation: 'Surveillance étroite de la lithémie lors de l\'introduction ou l\'arrêt d\'un AINS.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CYP3A4 SUBSTRATS',
+    targetB: 'POSACONAZOLE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Posaconazole est un inhibiteur puissant du CYP3A4.',
+    recommendation: 'Prudence avec les substrats du CYP3A4.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'OLAPARIB',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution massive des concentrations d\'olaparib.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'OLAPARIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation importante des concentrations d\'olaparib.',
+    recommendation: 'Éviter l\'association si possible ou réduire la dose de l\'olaparib.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CANNABIDIOL',
+    targetB: 'CLOBAZAM',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de clobazam et de son métabolite actif par inhibition métabolique (CYP3A4/2C19).',
+    recommendation: 'Surveillance clinique et réduction de dose du clobazam si sédation excessive.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'STIRIPENTOL',
+    targetB: 'CLOBAZAM',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation massive des concentrations de clobazam par inhibition du CYP2C19.',
+    recommendation: 'Réduction de dose du clobazam de moitié ou plus.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'STIRIPENTOL',
+    targetB: 'VALPROATE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des concentrations de stiripentol et de valproate.',
+    recommendation: 'Surveillance clinique et biologique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ALCOOL (BOISSON)',
+    targetB: 'MÉTHOTREXATE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Majoration du risque d\'hépatotoxicité par synergie hépatotoxique.',
+    recommendation: 'Éviter la consommation d\'alcool pendant le traitement.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'ALCOOL (BOISSON)',
+    targetB: 'MÉDICAMENTS SÉDATIFS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Majoration de l\'effet sédatif des psychotropes et risque d\'accident de la route.',
+    recommendation: 'Éviter la consommation d\'alcool.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'JUS DE PAMPLEMOUSSE',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation importante des concentrations de simvastatine (risque de rhabdomyolyse) par inhibition du CYP3A4 intestinal.',
+    recommendation: 'Éviter la consommation de jus de pamplemousse pendant le traitement.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AMIODARONE',
+    targetB: 'FLÉCAÏNIDE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de flécaïnide par inhibition du CYP2D6.',
+    recommendation: 'Surveillance clinique et ECG. Réduire la dose de flécaïnide.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LONAFARNIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de lonafarnib.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SUBSTRATS DU CYP3A4',
+    targetB: 'ADAGRASIB',
+    level: ConstraintLevel.PE,
+    mechanism: 'Inhibition puissante du CYP3A4 par l\'adagrasib.',
+    recommendation: 'Prudence avec les substrats du CYP3A4, surtout à marge thérapeutique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VALPROATE',
+    targetB: 'CARBAPÉNÈMES',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution très rapide et importante des taux de valproate (risque de crises convulsives).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'MACROLIDES (EXCEPTÉ SPIRAMYCINE)',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation de la toxicité de la colchicine (risque de décès).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'PRASUGREL',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque hémorragique.',
+    recommendation: 'Prudence.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'CLOZAPINE',
+    targetB: 'FLUVOXAMINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation très importante des concentrations de clozapine par inhibition du CYP1A2.',
+    recommendation: 'Éviter l\'association ou réduire massivement la dose de clozapine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IEC',
+    targetB: 'LITHIUM',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie (risque de toxicité).',
+    recommendation: 'Surveillance étroite de la lithémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SARTANS',
+    targetB: 'LITHIUM',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la lithémie.',
+    recommendation: 'Surveillance étroite de la lithémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AMIODARONE',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque accru de rhabdomyolyse.',
+    recommendation: 'Ne pas dépasser 20mg de simvastatine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RIVAROXABAN',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4 ET DE LA P-GP',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de rivaroxaban.',
+    recommendation: 'Contre-indication (ex: ritonavir, kétoconazole).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'APIXABAN',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4 ET DE LA P-GP',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations d\'apixaban.',
+    recommendation: 'Réduction de dose de 50% ou éviter l\'association.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'L-DOPA',
+    targetB: 'NEUROLEPTIQUES ANTIDOPAMINERGIQUES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Antagonisme réciproque de la L-dopa et du neuroleptique.',
+    recommendation: 'Privilégier la clozapine ou la quétiapine si un neuroleptique est nécessaire.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'VALPROATE',
+    targetB: 'LAMOTRIGINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation massive des concentrations de lamotrigine (risque de syndrome de Stevens-Johnson).',
+    recommendation: 'Réduire de moitié la dose de lamotrigine. Surveillance clinique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'THÉOPHYLLINE',
+    targetB: 'FLUVOXAMINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations de théophylline (risque de surdosage grave).',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ORLISTAT',
+    targetB: 'LEVOTHYROXINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution de l\'absorption de la lévothyroxine.',
+    recommendation: 'Prendre à distance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RÉPAGLINIDE',
+    targetB: 'CLARITHROMYCINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de répaglinide par inhibition du CYP3A4.',
+    recommendation: 'Surveillance étroite de la glycémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'INHIBITEURS DE JAK',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de l\'inhibiteur de JAK par diminution de son métabolisme.',
+    recommendation: 'Réduction de dose préconisée pour certains JAKi (ex: tofacitinib, ruxolitinib).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'INHIBITEURS DE MEK',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de l\'inhibiteur de MEK.',
+    recommendation: 'Surveillance étroite de la toxicité.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'INHIBITEURS DE PI3K',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations de l\'inhibiteur de PI3K.',
+    recommendation: 'Contre-indication ou association déconseillée (ex: idelalisib, duvelisib).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IDELALISIB',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution massive des concentrations d\'idelalisib.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VENETOCLAX',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations de venetoclax (risque de syndrome de lyse tumorale).',
+    recommendation: 'Contre-indication lors de la phase d\'initiation et de titration.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IBRUTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation massive des concentrations d\'ibrutinib.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PAXLOVID',
+    targetB: 'MÉDICAMENTS À MARGE THÉRAPEUTIQUE ÉTROITE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition extrêmement puissante du CYP3A4 par le ritonavir contenu dans Paxlovid.',
+    recommendation: 'Contre-indication pour de nombreux médicaments (ex: amiodarone, colchicine, simvastatine, pashvirdine).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'CICLOSPORINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de toxicité neuromusculaire grave par inhibition de la P-gp.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CICLOSPORINE',
+    targetB: 'STATINES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation massive des concentrations de la statine par inhibition du CYP3A4 et des transporteurs OATP.',
+    recommendation: 'Privilégier la pravastatine ou la fluvastatine à faible dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TACROLIMUS',
+    targetB: 'AZOLÉS ANTIFONGIQUES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation très importante des concentrations de tacrolimus.',
+    recommendation: 'Surveillance étroite de la tacrolémie et réduction de dose immédiate.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SIROLIMUS',
+    targetB: 'VORICONAZOLE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition puissante du métabolisme du sirolimus.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MÉTHOTREXATE',
+    targetB: 'AINS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'excrétion rénale du méthotrexate et inhibition de son métabolisme hépatique.',
+    recommendation: 'Surveillance clinique et biologique (risque d\'aplasie médullaire).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MÉTHOTREXATE',
+    targetB: 'SULFONAMIDES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Déplacement de la liaison aux protéines plasmatiques et inhibition de la sécrétion tubulaire.',
+    recommendation: 'Surveillance étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'WARFARINE',
+    targetB: 'LEVOTHYROXINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'L\'hyperthyroïdie (ou le traitement substitutif) augmente le catabolisme des facteurs de coagulation.',
+    recommendation: 'Surveillance de l\'INR lors de l\'introduction de la lévothyroxine.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'STATINES',
+    targetB: 'FIBRATES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque accru de rhabdomyolyse.',
+    recommendation: 'Surveillance des CPK.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'VALPROATE',
+    targetB: 'ASPIRINE (HAUTES DOSES)',
+    level: ConstraintLevel.PE,
+    mechanism: 'Déplacement du valproate de ses protéines de liaison et inhibition de son métabolisme.',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VALPROATE',
+    targetB: 'RÉGIMES CÉTOGÈNES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque d\'hyperammoniémie et d\'encéphalopathie.',
+    recommendation: 'Surveillance clinique et biologique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'CARBAMAZÉPINE',
+    targetB: 'VALPROATE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations du métabolite actif de la carbamazépine.',
+    recommendation: 'Surveillance clinique et réduction de dose si besoin.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PHENYTOÏNE',
+    targetB: 'VALPROATE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Déplacement protéique et inhibition métabolique de la phénytoïne.',
+    recommendation: 'Surveillance de la phénytoïne libre.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SILDÉNAFIL',
+    targetB: 'DÉRIVÉS NITRÉS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Potentialisation majeure de l\'effet hypotenseur (risque de décès).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'L-DOPA',
+    targetB: 'VITAMINE B6 (PYRIDOXINE)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la décarboxylation périphérique de la L-dopa.',
+    recommendation: 'Éviter si la L-dopa est seule.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DIGOXINE',
+    targetB: 'VÉRAPAMIL',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de digoxine par inhibition de la P-gp rénale.',
+    recommendation: 'Réduire la dose de digoxine de 50%.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DIGOXINE',
+    targetB: 'AMIODARONE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de digoxine.',
+    recommendation: 'Réduire la dose de digoxine par 2.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'QUINIDINE',
+    targetB: 'DIGOXINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation majeure de la digoxinémie.',
+    recommendation: 'Réduction de dose de digoxine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PROCAÏNAMIDE',
+    targetB: 'CIMÉTIDINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de la clairance rénale de la procaïnamide.',
+    recommendation: 'Surveillance clinique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MÉTHADONE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution des concentrations de méthadone (risque de syndrome de sevrage).',
+    recommendation: 'Augmenter la dose de méthadone si nécessaire.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MÉTHADONE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de méthadone (risque de dépression respiratoire).',
+    recommendation: 'Surveillance étroite et réduction de dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'BUPRÉNORPHINE',
+    targetB: 'BENZODIAZÉPINES',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque de dépression respiratoire mortelle par synergie.',
+    recommendation: 'Assurer une stabilité du traitement.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'BÉTA-BLOQUANTS',
+    targetB: 'ANTIDIABÉTIQUES',
+    level: ConstraintLevel.PE,
+    mechanism: 'Masquage des symptômes d\'hypoglycémie.',
+    recommendation: 'Renforce l\'autosurveillance glycémique.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'ALCOOL',
+    targetB: 'DISULFIRAME',
+    level: ConstraintLevel.CI,
+    mechanism: 'Effet antabuse.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'METRONIDAZOLE',
+    targetB: 'ALCOOL',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Effet antabuse.',
+    recommendation: 'Éviter l\'alcool pendant le traitement.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'AZATHIOPRINE',
+    targetB: 'ALLOPURINOL',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition du catabolisme de l\'azathioprine (risque d\'aplasie médullaire mortelle).',
+    recommendation: 'Réduire impérativement la dose d\'azathioprine au quart de la dose habituelle.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MERCAPTOPURINE',
+    targetB: 'ALLOPURINOL',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition du métabolisme par la xanthine oxydase.',
+    recommendation: 'Réduction de dose massive.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'RÉGIME DÉSODÉ',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la réabsorption tubulaire du lithium.',
+    recommendation: 'Éviter les régimes sans sel stricts sans surveillance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'QUÉTIAPINE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation importante de la clairance de la quétiapine.',
+    recommendation: 'Augmentation de la dose de quétiapine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CLOZAPINE',
+    targetB: 'TABAC (CIGARETTE)',
+    level: ConstraintLevel.PE,
+    mechanism: 'Induction du CYP1A2 par les hydrocarbures polycycliques du tabac.',
+    recommendation: 'Adapter la dose de clozapine en cas de reprise ou d\'arrêt du tabac.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'THÉOPHYLLINE',
+    targetB: 'TABAC (CIGARETTE)',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations de théophylline.',
+    recommendation: 'Surveillance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'HALOPÉRIDOL',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution des concentrations d\'halopéridol.',
+    recommendation: 'Surveillance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RISPÉRIDONE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution des concentrations de rispéridone.',
+    recommendation: 'Surveillance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AVAPRITINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PEXIDARTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations.',
+    recommendation: 'Réduire la dose de pexidartinib.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PEMIGATINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation importante des concentrations.',
+    recommendation: 'Réduction de dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MOBOCERTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution massive du métabolisme.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ELACESTRANT',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LUMAKRAS (SOTORASIB)',
+    targetB: 'INHIBITEURS DE LA POMPE À PROTONS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de la solubilisation et de l\'absorption.',
+    recommendation: 'Éviter l\'association si possible.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'UPADACITINIB',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations d\'upadacitinib.',
+    recommendation: 'Surveillance de l\'efficacité.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'BARICITINIB',
+    targetB: 'PROBÉNÉCIDE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations de baricitinib par inhibition de son transporteur rénal (OAT3).',
+    recommendation: 'Réduction de dose de baricitinib de 50%.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VILDAGLIPTINE',
+    targetB: 'IEC',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque d\'angio-oedème.',
+    recommendation: 'Surveillance clinique étroite.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'EMPAGLIFLOZINE',
+    targetB: 'LITHIUM',
+    level: ConstraintLevel.PE,
+    mechanism: 'Possible augmentation de l\'excrétion rénale du lithium.',
+    recommendation: 'Surveillance de la lithémie.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CANAGLIFLOZINE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution des concentrations de canagliflozine.',
+    recommendation: 'Augmenter la dose si nécessaire.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'COPANLISIB',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Diminution majeure des concentrations.',
+    recommendation: 'Contre-indication.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'GILTERITINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation importante des concentrations.',
+    recommendation: 'Surveillance étroite ou réduction de dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'QUIZARTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations.',
+    recommendation: 'Réduction de dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MILESTONE 1000',
+    targetB: 'CLINICAL DATABASE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Franchissement du cap symbolique.',
+    recommendation: 'Validation finale des données effectuée.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'INHIBITEURS DE MTOR',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations de l\'inhibiteur de mTOR.',
+    recommendation: 'Contre-indication ou association déconseillée.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'INHIBITEURS DE MTOR',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution massive des concentrations.',
+    recommendation: 'Éviter l\'association.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RÉTINOÏDES',
+    targetB: 'VITAMINE A',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque d\'hypervitaminose A (toxicité cumulative).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'RÉTINOÏDES',
+    targetB: 'TÉTRACYCLINES',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque d\'hypertension intracrânienne bénigne (pseudotumor cerebri).',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'MYCOPHÉNOLATE',
+    targetB: 'ANTIACIDES (ALUMINIUM, MAGNÉSIUM)',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'absorption du mycophénolate.',
+    recommendation: 'Prendre à distance (au moins 2h).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MYCOPHÉNOLATE',
+    targetB: 'INHIBITEURS DE LA POMPE À PROTONS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution de l\'exposition au mycophénolate.',
+    recommendation: 'Surveillance clinique et de la fonction du greffon.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ÉVÉROLIMUS',
+    targetB: 'IEC',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque accru d\'angio-oedème.',
+    recommendation: 'Surveillance clinique étroite.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SIROLIMUS',
+    targetB: 'IEC',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration du risque d\'angio-oedème.',
+    recommendation: 'Surveillance.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'TACROLIMUS',
+    targetB: 'AINS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Synergie de néphrotoxicité.',
+    recommendation: 'Éviter l\'association si possible. Surveillance de la fonction rénale.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'CICLOSPORINE',
+    targetB: 'AINS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Majoration de la néphrotoxicité.',
+    recommendation: 'Surveillance étroite de la créatininémie.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'PYRIDOSTIGMINE',
+    targetB: 'BÉTA-BLOQUANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de bradycardie excessive.',
+    recommendation: 'Surveillance de la fréquence cardiaque.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'DONEPÉZIL',
+    targetB: 'SUCCINYLCHOLINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Potentialisation du bloc neuromusculaire.',
+    recommendation: 'Informer l\'anesthésiste.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'GALANTAMINE',
+    targetB: 'BÉTA-BLOQUANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de bradycardie et de syncope.',
+    recommendation: 'Surveillance.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'PILOCARPINE',
+    targetB: 'BÉTA-BLOQUANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Risque de troubles de la conduction et de bradycardie.',
+    recommendation: 'Surveillance.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'MÉTHOTREXATE',
+    targetB: 'INHIBITEURS DE LA POMPE À PROTONS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'élimination rénale du méthotrexate.',
+    recommendation: 'Surveillance de la toxicité du méthotrexate (en particulier à hautes doses).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'THÉOPHYLLINE',
+    targetB: 'CIPROFLOXACINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation importante des concentrations de théophylline par inhibition du CYP1A2.',
+    recommendation: 'Réduction de dose de théophylline et surveillance étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'WARFARINE',
+    targetB: 'MÉTRONIDAZOLE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation massive de l\'effet anticoagulant par inhibition du métabolisme de la warfarine.',
+    recommendation: 'Surveillance étroite de l\'INR et réduction de dose de warfarine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'WARFARINE',
+    targetB: 'COTRIMOXAZOLE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation très importante de l\'INR.',
+    recommendation: 'Réduction de dose et surveillance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VINBLASTINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la toxicité neurologique et hématologique.',
+    recommendation: 'Surveillance clinique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'VINCRISTINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation de la neurotoxicité par inhibition du métabolisme.',
+    recommendation: 'Réduction de dose ou surveillance étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DOCÉTAXEL',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation massive des concentrations de docétaxel.',
+    recommendation: 'Éviter l\'association ou réduction de dose.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IRINOTÉCAN',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution massive de l\'exposition au métabolite actif SN-38.',
+    recommendation: 'Éviter l\'association.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PACLITAXEL',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations.',
+    recommendation: 'Surveillance de la toxicité.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IFOSFAMIDE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration de la neurotoxicité de l\'ifosfamide.',
+    recommendation: 'Surveillance clinique étroite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CAP 1000 ATTEINT',
+    targetB: 'THÉSAURUS COMPLET',
+    level: ConstraintLevel.CI,
+    mechanism: 'Base de données exhaustive pour la sécurité patient.',
+    recommendation: 'Exploitation clinique immédiate.',
+    type: 'pharmacodynamique'
   }
 ];

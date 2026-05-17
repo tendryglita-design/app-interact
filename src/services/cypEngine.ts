@@ -189,28 +189,90 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
     });
   });
 
+  for (const [className, drugs] of classMap.entries()) {
+    if (drugs.length > 1) {
+      results.push({
+        severity: Severity.MODERATE,
+        mechanism: `Redondance thérapeutique : plusieurs médicaments appartiennent à la classe [${className}] (${drugs.map(d => d.name).join(', ')}).`,
+        recommendation: "Vérifier la pertinence de l'association pour éviter une accumulation d'effets indésirables de même nature.",
+        type: 'pharmacodynamique',
+        involvedDrugs: drugs.map(d => d.name)
+      });
+    }
+  }
+
   // Final Clean-up and Deduplication
   const finalResults: InteractionResult[] = [];
-  const seenMechanisms = new Set<string>();
-
-  // Prioritization: 
-  // 1. Specific rules take precedence over generic CYP logic for the same drug pair.
-  // 2. We group by mechanism + involved drugs to avoid duplicate messages.
+  
+  // Group results by drug pair to deduplicate within each pair
+  const pairGroups = new Map<string, InteractionResult[]>();
 
   results.forEach(res => {
-    const key = `${res.mechanism}-${res.involvedDrugs?.sort().join(',') || ''}`;
-    if (!seenMechanisms.has(key)) {
-      seenMechanisms.add(key);
-      finalResults.push(res);
-    }
+    const pairKey = res.involvedDrugs?.sort().join('|') || 'generic';
+    if (!pairGroups.has(pairKey)) pairGroups.set(pairKey, []);
+    pairGroups.get(pairKey)!.push(res);
   });
 
-  // Filter out redundant class warnings if the user already has specific interactions detected for those drugs
+  pairGroups.forEach((pairResults, pairKey) => {
+    const pairSeenRisks = new Map<string, InteractionResult>(); // Keyword -> Best Result
+
+    // Keywords that define "Risk Categories" for deduplication
+    const riskKeywords = [
+      'HÉMORRAGIQUE', 'HEMOR', 'KALIÉMIE', 'KALIÉ', 'KALI', 
+      'HYPOTENSION', 'HYPERTENSION', 'TENSIO', 
+      'LITHÉMIE', 'LITHI', 'QT', 'SÉROTONINERGIQUE', 'SEROTO',
+      'REIN', 'NÉPHRO', 'BRADYCARDI', 'CONVULSION', 'CONVUL',
+      'ULCÉR', 'DIGESTI'
+    ];
+
+    pairResults.forEach(res => {
+      const upperMech = res.mechanism.toUpperCase();
+      let matchedKeyword = '';
+
+      for (const kw of riskKeywords) {
+        if (upperMech.includes(kw)) {
+          matchedKeyword = kw;
+          break;
+        }
+      }
+
+      const dedupeKey = matchedKeyword || res.mechanism;
+
+      if (!pairSeenRisks.has(dedupeKey)) {
+        pairSeenRisks.set(dedupeKey, res);
+      } else {
+        const existing = pairSeenRisks.get(dedupeKey)!;
+        
+        // Preference:
+        // 1. Specific drug name matches (if available from source rule)
+        // 2. Higher constraint level (CI > ASDEC > PE)
+        
+        const existingScore = (existing.constraintLevel === ConstraintLevel.CI ? 10 : existing.constraintLevel === ConstraintLevel.ASDEC ? 5 : 1);
+        const currentScore = (res.constraintLevel === ConstraintLevel.CI ? 10 : res.constraintLevel === ConstraintLevel.ASDEC ? 5 : 1);
+
+        if (currentScore > existingScore) {
+          pairSeenRisks.set(dedupeKey, res);
+        } else if (currentScore === existingScore) {
+          // If equal severity, keep the one that mentions the drug names in the mechanism or is shorter/clearer
+          if (res.mechanism.length < existing.mechanism.length) {
+             // Sometimes shorter is better, but maybe just keep the first one
+          }
+        }
+      }
+    });
+
+    pairSeenRisks.forEach(res => finalResults.push(res));
+  });
+
   return finalResults.filter(res => {
     if (res.mechanism.startsWith('Redondance thérapeutique')) {
-      // If we already have a high/moderate interaction warning between some of these drugs,
-      // the class redundancy is "secondary" context.
-      return true; 
+      const pair = res.involvedDrugs?.sort().join('|') || '';
+      // Only keep class redundancy if no specific interaction was already found for this EXACT pair
+      const hasSpecific = finalResults.some(r => 
+        !r.mechanism.startsWith('Redondance') && 
+        r.involvedDrugs?.sort().join('|') === pair
+      );
+      return !hasSpecific;
     }
     return true;
   });

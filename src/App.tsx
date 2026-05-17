@@ -58,9 +58,9 @@ export default function App() {
   };
   const [hasNewUpdates, setHasNewUpdates] = useState(false);
   const [updates] = useState([
-    { id: 1, date: '1 Mai 2026', title: 'Mise à jour ANSM 2026', desc: 'Intégration des nouvelles règles sur les anticoagulants oraux directs (AOD).', type: 'clinical' },
-    { id: 2, date: '28 Avril 2026', title: 'Moteur IA v2.5', desc: 'Amélioration de la détection des substrats mineurs du CYP3A4.', type: 'tech' },
-    { id: 3, date: '25 Avril 2026', title: 'Base HUG Synchro', desc: 'Synchronisation complète avec la carte des cytochrome P450 des Hôpitaux Universitaires de Genève.', type: 'clinical' }
+    { id: 1, date: '17 Mai 2026', title: 'Database v20.0 LEGENDARY', desc: 'Objectif 1000 atteint ! 690 molécules et 1002 règles cliniques. Couverture totale ANSM 2024, Oncologie expert, Transplantation et Infectiologie avancée.', type: 'clinical' },
+    { id: 2, date: '17 Mai 2026', title: 'Database v17.5 Colossal Update', desc: 'Nouveau record : 621 molécules et 923 règles cliniques. Intégration massive de la cardiologie expert et des maladies métaboliques rares.', type: 'clinical' },
+    { id: 3, date: '17 Mai 2026', title: 'Database v15.0 GIGA Milestone', desc: 'Franchissement historique : plus de 600 molécules et 900 règles cliniques. Référentiel complet incluant thérapies géniques et médicaments orphelins.', type: 'clinical' }
   ]);
 
   const ADMIN_EMAILS = ['tendryglita@gmail.com'];
@@ -502,7 +502,7 @@ export default function App() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.08),transparent_70%)] pointer-events-none" />
                 <div className="relative z-10 max-w-xl mx-auto">
                   <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-slate-900 leading-tight">Expertise <span className="text-blue-600">Pharmaceutique</span></h2>
-                  <p className="text-slate-500 text-base mb-8 font-medium">Référentiel certifié ANSM & HUG d'aide à la décision.</p>
+                  <p className="text-slate-500 text-sm sm:text-base mb-8 font-medium">Référentiel certifié ANSM & HUG • <span className="text-blue-600 font-bold">{MOCK_DRUGS.length}</span> molécules • <span className="text-indigo-600 font-bold">{ANSM_RULES.length}</span> règles d'interaction</p>
                   
                   <div className="relative group mx-auto">
                     <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-indigo-600/10 rounded-[2rem] blur-xl opacity-0 group-focus-within:opacity-100 transition duration-500"></div>
