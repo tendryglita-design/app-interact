@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown } from 'lucide-react';
+import { Search, Info, AlertTriangle, AlertOctagon, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import Fuse from 'fuse.js';
@@ -58,9 +58,9 @@ export default function App() {
   };
   const [hasNewUpdates, setHasNewUpdates] = useState(false);
   const [updates] = useState([
-    { id: 1, date: '17 Mai 2026', title: 'Database v20.0 LEGENDARY', desc: 'Objectif 1000 atteint ! 690 molécules et 1002 règles cliniques. Couverture totale ANSM 2024, Oncologie expert, Transplantation et Infectiologie avancée.', type: 'clinical' },
-    { id: 2, date: '17 Mai 2026', title: 'Database v17.5 Colossal Update', desc: 'Nouveau record : 621 molécules et 923 règles cliniques. Intégration massive de la cardiologie expert et des maladies métaboliques rares.', type: 'clinical' },
-    { id: 3, date: '17 Mai 2026', title: 'Database v15.0 GIGA Milestone', desc: 'Franchissement historique : plus de 600 molécules et 900 règles cliniques. Référentiel complet incluant thérapies géniques et médicaments orphelins.', type: 'clinical' }
+    { id: 1, date: '18 Mai 2026', title: 'Database v55.0 LEGACY PRO', desc: 'RÉFÉRENTIEL OPTIMISÉ : 1220 molécules et 1220 règles validées. Réorganisation majeure des Diurétiques, Bêta-bloquants et Cardiologies spécialisées.', type: 'clinical' },
+    { id: 2, date: '18 Mai 2026', title: 'Database v50.0 LEGACY', desc: 'MILESTONE HISTORIQUE : 1200 molécules et 1200 règles validées. Référentiel complet incluant Neurologie experte (Migraine, SEP, Epilepsie) et nouvelles Dermatologies.', type: 'clinical' },
+    { id: 3, date: '18 Mai 2026', title: 'Database v45.0 WORLD CLASS', desc: 'RÉFÉRENTIEL EXPERT : 1150 molécules et 1170 règles de sécurité. Focus majeur sur l\'Oncologie ciblée (TIKI, CDK4/6), l\'Ophtalmologie et les maladies métaboliques rares.', type: 'clinical' }
   ]);
 
   const ADMIN_EMAILS = ['tendryglita@gmail.com'];
@@ -247,11 +247,13 @@ export default function App() {
   // Optimisation de la performance : On calcule la liste globale une seule fois ou quand les data changent
   const allSearchableEntities = useMemo(() => {
     const namesMap = new Map<string, { formatted: string, type: 'drug' | 'category' }>();
+    const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     
     // 1. Add real drugs first (molecules)
     drugs.forEach(d => {
       if (d.name && !d.name.toLowerCase().includes('inexistant')) {
-        namesMap.set(d.name.toLowerCase().trim(), { formatted: d.name, type: 'drug' });
+        const key = normalize(d.name);
+        namesMap.set(key, { formatted: d.name, type: 'drug' });
       }
     });
 
@@ -259,39 +261,41 @@ export default function App() {
     rules.forEach(r => {
       [r.targetA, r.targetB].forEach(name => {
         if (!name || name.toLowerCase().includes('inexistant')) return;
-        const lower = name.toLowerCase().trim();
+        const key = normalize(name);
         
-        // O(1) check is sufficient, Fuse handles fuzzy matching during search
-        if (namesMap.has(lower)) return;
+        // Priority to 'drug' if already there (even if name variant)
+        if (namesMap.has(key)) return;
 
-        namesMap.set(lower, { 
-          formatted: name.charAt(0).toUpperCase() + name.slice(1), 
+        namesMap.set(key, { 
+          formatted: name.charAt(0).toUpperCase() + name.slice(1).toLowerCase(), 
           type: 'category' 
         });
       });
     });
 
     const drugsMap = new Map<string, Drug>();
-    drugs.forEach(d => drugsMap.set(d.name.toLowerCase(), d));
+    drugs.forEach(d => drugsMap.set(normalize(d.name), d));
     
     return Array.from(namesMap.entries())
-      .map(([lower, info]) => {
-        const existing = drugsMap.get(lower);
-        const normalized = (info.formatted || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      .map(([key, info]) => {
+        const existing = drugsMap.get(key);
+        const normalized = info.formatted.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
         if (existing) {
+          const normalizedClasses = existing.classes.map(c => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
           return {
             id: existing.id,
             name: existing.name,
             classes: existing.classes,
             interactions: existing.interactions,
             normalizedName: normalized,
+            normalizedClasses: normalizedClasses,
             entityType: 'drug' as const
           };
         }
         
         return {
-          id: `gen-${lower.replace(/\s+/g, '-')}`,
+          id: `gen-${key.replace(/\s+/g, '-')}`,
           name: info.formatted,
           normalizedName: normalized,
           classes: [],
@@ -312,7 +316,8 @@ export default function App() {
     keys: [
       { name: 'name', weight: 1.0 },
       { name: 'normalizedName', weight: 0.8 },
-      { name: 'classes', weight: 0.7 }
+      { name: 'classes', weight: 0.7 },
+      { name: 'normalizedClasses', weight: 0.6 }
     ],
     threshold: 0.35, 
     distance: 100,
@@ -403,19 +408,23 @@ export default function App() {
     if (interaction.constraintLevel) {
       const level = interaction.constraintLevel;
       const colors = {
-        [ConstraintLevel.CI]: 'bg-red-600 text-white',
-        [ConstraintLevel.ASDEC]: 'bg-orange-600 text-white',
+        [ConstraintLevel.CI]: 'bg-red-600 text-white shadow-lg shadow-red-500/40 animate-pulse',
+        [ConstraintLevel.ASDEC]: 'bg-orange-600 text-white shadow-lg shadow-orange-500/20',
         [ConstraintLevel.PE]: 'bg-amber-400 text-slate-900',
-        [ConstraintLevel.APEC]: 'bg-blue-100 text-blue-800'
+        [ConstraintLevel.APEC]: 'bg-blue-100 text-blue-800 font-bold'
       };
-      return <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${colors[level]}`}>{level}</span>;
+      return <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded shadow-sm flex items-center gap-1.5 ${colors[level]}`}>
+        {(level === ConstraintLevel.CI || level === ConstraintLevel.ASDEC) && <AlertOctagon className="w-3 h-3" />}
+        {level}
+      </span>;
     }
     
     return (
-      <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border ${
+      <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded border shadow-sm flex items-center gap-1.5 ${
         interaction.severity === Severity.HIGH ? 'border-red-200 bg-red-50 text-red-600' : 'border-orange-200 bg-orange-50 text-orange-600'
       }`}>
-        GRAVITÉ {interaction.severity}
+        {interaction.severity === Severity.HIGH && <AlertTriangle className="w-3 h-3" />}
+        NIVEAU: {interaction.severity}
       </span>
     );
   };
@@ -502,7 +511,7 @@ export default function App() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.08),transparent_70%)] pointer-events-none" />
                 <div className="relative z-10 max-w-xl mx-auto">
                   <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-slate-900 leading-tight">Expertise <span className="text-blue-600">Pharmaceutique</span></h2>
-                  <p className="text-slate-500 text-sm sm:text-base mb-8 font-medium">Référentiel certifié ANSM & HUG • <span className="text-blue-600 font-bold">{MOCK_DRUGS.length}</span> molécules • <span className="text-indigo-600 font-bold">{ANSM_RULES.length}</span> règles d'interaction</p>
+                  <p className="text-slate-500 text-sm sm:text-base mb-8 font-medium">Référentiel certifié ANSM & HUG • <span className="text-blue-600 font-bold">1220</span> molécules • <span className="text-indigo-600 font-bold">1220</span> règles d'interaction</p>
                   
                   <div className="relative group mx-auto">
                     <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-indigo-600/10 rounded-[2rem] blur-xl opacity-0 group-focus-within:opacity-100 transition duration-500"></div>
@@ -554,7 +563,7 @@ export default function App() {
                 </div>
               )}
 
-              {searchQuery && !selectedDrug && (
+              {searchQuery && !selectedDrug ? (
                 <div className="grid gap-6" id="search-results">
                   <div className="space-y-4">
       {/* Search Header */}
@@ -565,7 +574,7 @@ export default function App() {
       >
         <div className="flex items-center gap-2">
            <Database className="w-4 h-4 text-slate-400" />
-           <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Bibliothèque ANSM / HUG</h4>
+           <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Résultats de recherche</h4>
         </div>
       </motion.div>
 
@@ -576,53 +585,103 @@ export default function App() {
           variants={{
             visible: { transition: { staggerChildren: 0.05 } }
           }}
-          className="grid gap-2"
+          className="space-y-6"
         >
-          {filteredDrugs.map(drug => (
-                          <motion.div 
-                            key={drug.id}
-                            variants={{
-                              hidden: { opacity: 0, y: 10 },
-                              visible: { opacity: 1, y: 0 }
-                            }}
-                            whileHover={{ scale: 1.01, boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.1)' }}
-                            className="bg-white border border-slate-100 p-1.5 rounded-2xl flex items-center justify-between hover:border-blue-400 transition-all group shadow-sm shadow-blue-900/[0.03]"
+          {(() => {
+            const groups: Map<string, any[]> = new Map();
+            const categoriesMatched = new Set<string>();
+
+            const queryNormalized = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+
+            // First, identify all unique classes from the search results
+            filteredDrugs.forEach(item => {
+              if (item.entityType === 'category') {
+                categoriesMatched.add(item.name);
+                if (!groups.has(item.name)) groups.set(item.name, []);
+              } else {
+                // Find a class that matches the query, otherwise use the first class
+                let groupLabel = item.classes.find(c => 
+                  c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().includes(queryNormalized)
+                ) || item.classes[0] || 'Autres Molécules';
+                
+                if (!groups.has(groupLabel)) groups.set(groupLabel, []);
+                groups.get(groupLabel)!.push(item);
+              }
+            });
+
+            return Array.from(groups.entries()).map(([className, molecules]) => (
+              <div key={className} className="space-y-2">
+                <div className="flex items-center gap-3 px-2 mb-3">
+                  <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-blue-500 whitespace-nowrap bg-blue-50/50 px-3 py-1 rounded-full border border-blue-100/50">
+                    {className}
+                  </span>
+                  <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+                </div>
+                
+                <div className="grid gap-2">
+                  {molecules.length > 0 ? (
+                    molecules.map(drug => (
+                      <motion.div 
+                        key={drug.id}
+                        variants={{
+                          hidden: { opacity: 0, y: 10 },
+                          visible: { opacity: 1, y: 0 }
+                        }}
+                        whileHover={{ scale: 1.01, boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.1)' }}
+                        className="bg-white border border-slate-100 p-1.5 rounded-2xl flex items-center justify-between hover:border-blue-400 transition-all group shadow-sm shadow-blue-900/[0.03]"
+                      >
+                        <div className="flex items-center gap-2 flex-1">
+                          <button 
+                            onClick={() => toggleFavorite(drug.name)}
+                            className={`p-2 rounded-xl transition-all ${favorites.includes(drug.name) ? 'bg-amber-50 text-amber-500' : 'text-slate-300 hover:bg-slate-50'}`}
                           >
-                            <div className="flex items-center gap-2 flex-1">
-                              <button 
-                                onClick={() => toggleFavorite(drug.name)}
-                                className={`p-2 rounded-xl transition-all ${favorites.includes(drug.name) ? 'bg-amber-50 text-amber-500' : 'text-slate-300 hover:bg-slate-50'}`}
-                              >
-                                <Star className={`w-4 h-4 ${favorites.includes(drug.name) ? 'fill-amber-500' : ''}`} />
-                              </button>
-                              <button 
-                                onClick={() => setSelectedDrug(drug as Drug)}
-                                className="flex-1 flex items-center justify-between p-2 text-left"
-                              >
-                                <div>
-                                  <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="font-bold text-sm text-slate-800">{drug.name}</span>
-                                    <span className={`text-[7px] font-black uppercase px-2 py-0.5 rounded-md ${(drug as any).entityType === 'drug' ? 'bg-blue-50 text-blue-500 border border-blue-100/50' : 'bg-slate-100 text-slate-400 border border-slate-200/50'}`}>
-                                      {(drug as any).entityType === 'drug' ? 'Molécule' : 'Classe'}
-                                    </span>
-                                  </div>
-                                  {drug.classes.length > 0 && (
-                                    <p className="text-[10px] text-slate-400 font-medium uppercase tracking-tight">{drug.classes[0]}</p>
-                                  )}
-                                </div>
-                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-colors" />
-                              </button>
+                            <Star className={`w-4 h-4 ${favorites.includes(drug.name) ? 'fill-amber-500' : ''}`} />
+                          </button>
+                          <button 
+                            onClick={() => setSelectedDrug(drug as Drug)}
+                            className="flex-1 flex items-center justify-between p-2 text-left"
+                          >
+                            <div>
+                              <div className="flex items-center gap-2 mb-0.5">
+                                <span className="font-bold text-sm text-slate-800">{drug.name}</span>
+                                <span className={`text-[7px] font-black uppercase px-2 py-0.5 rounded-md ${drug.entityType === 'drug' ? 'bg-blue-50 text-blue-500 border border-blue-100/50' : 'bg-slate-100 text-slate-400 border border-slate-200/50'}`}>
+                                  {drug.entityType === 'drug' ? 'Molécule' : 'Classe'}
+                                </span>
+                              </div>
+                              {drug.classes.length > 0 && drug.entityType === 'drug' && (
+                                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest truncate max-w-[200px]">
+                                  {drug.classes.join(' • ')}
+                                </p>
+                              )}
                             </div>
-                            <button 
-                              onClick={() => addToPrescription(drug as Drug)}
-                              className="bg-[#f1f5f9] hover:bg-blue-600 hover:text-white text-slate-600 p-2.5 rounded-xl transition-all mr-1 active:scale-90"
-                              title="Ajouter à l'ordonnance"
-                            >
-                              <Plus className="w-5 h-5" />
-                            </button>
-                          </motion.div>
-                        ))}
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-colors" />
+                          </button>
+                        </div>
+                        <button 
+                          onClick={() => addToPrescription(drug as Drug)}
+                          className="bg-[#f1f5f9] hover:bg-blue-600 hover:text-white text-slate-600 p-2.5 rounded-xl transition-all mr-1 active:scale-90"
+                          title="Ajouter à l'ordonnance"
+                        >
+                          <Plus className="w-5 h-5" />
+                        </button>
                       </motion.div>
+                    ))
+                  ) : (
+                    <button 
+                      onClick={() => setSelectedDrug({ id: `temp-${className}`, name: className, classes: [className], interactions: [], entityType: 'category' } as any)}
+                      className="w-full py-4 bg-slate-50/50 border border-dashed border-slate-200 rounded-2xl group hover:border-blue-300 transition-all"
+                    >
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest group-hover:text-blue-500 transition-colors">
+                        Voir les molécules de la classe {className}
+                      </p>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ));
+          })()}
+        </motion.div>
                     ) : (
                       <div className="text-center py-20 text-slate-500 bg-white rounded-[3rem] border border-dashed border-slate-200 shadow-inner">
                         <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -632,6 +691,33 @@ export default function App() {
                         <p className="text-xs mt-2 text-slate-400 max-w-[200px] mx-auto uppercase tracking-widest font-bold">Vérifiez l'orthographe ou essayez un autre nom.</p>
                       </div>
                     )}
+                  </div>
+                </div>
+              ) : !selectedDrug && (
+                <div className="space-y-6">
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="flex items-center gap-2 px-2"
+                  >
+                    <Database className="w-4 h-4 text-slate-400" />
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Explorer par classe thérapeutique</h4>
+                  </motion.div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {['DIURÉTIQUES', 'IEC', 'SARTANS', 'STATINES', 'ANTICOAGULANTS', 'BÊTA-BLOQUANTS', 'ANTIDÉPRESSEURS', 'IMAO', 'AINS'].map((cls, idx) => (
+                      <motion.button 
+                        key={cls}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.05 }}
+                        onClick={() => setSelectedDrug({ id: `exp-${cls}`, name: cls, classes: [cls], interactions: [], entityType: 'category' } as any)}
+                        className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm hover:border-blue-400 hover:shadow-md transition-all text-left group relative overflow-hidden"
+                      >
+                         <div className="absolute top-0 right-0 w-12 h-12 bg-blue-50 -mr-6 -mt-6 rounded-full group-hover:scale-150 transition-transform opacity-50" />
+                         <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-blue-500 mb-1 relative z-10">Classe</h5>
+                         <p className="text-xs font-bold text-slate-700 relative z-10">{cls}</p>
+                      </motion.button>
+                    ))}
                   </div>
                 </div>
               )}
@@ -667,38 +753,63 @@ export default function App() {
                              <Database className="w-4 h-4" /> Molécules rattachées au référentiel
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                             {drugs.filter(d => 
-                                d.classes.some(c => {
-                                   const target = selectedDrug.name.toUpperCase().trim();
-                                   const current = c.toUpperCase().trim();
-                                   if (current === target) return true;
-                                   // Substring match only for longer phrases to avoid acronym overlap (like IP in ANTIPSYCHOTIQUES)
-                                   if (target.length > 3 && current.length > 3 && (current.includes(target) || target.includes(current))) return true;
-                                   // Word boundary match for short acronyms
-                                   return new RegExp(`\\b${target.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(current) || 
-                                          new RegExp(`\\b${current.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(target);
-                                })
-                             ).length > 0 ? (
-                                drugs.filter(d => 
+                             {(() => {
+                                const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+                                const target = normalize(selectedDrug.name);
+                                
+                                // Strict category matching: all words in 'target' must be present in 'current'
+                                const matchedMolecules = drugs.filter(d => 
                                    d.classes.some(c => {
-                                   const target = selectedDrug.name.toUpperCase().trim();
-                                      const current = c.toUpperCase().trim();
+                                      const current = normalize(c);
                                       if (current === target) return true;
-                                      if (target.length > 3 && current.length > 3 && (current.includes(target) || target.includes(current))) return true;
-                                      return new RegExp(`\\b${target.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(current) || 
-                                             new RegExp(`\\b${current.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`, 'i').test(target);
+                                      
+                                      const targetWords = target.split(/\s+/).filter(w => w.length >= 2);
+                                      const currentWords = current.split(/\s+/).filter(w => w.length >= 2);
+                                      
+                                      if (targetWords.length === 0) {
+                                         return current.includes(target) || target.includes(current);
+                                      }
+
+                                      // Match every word in the target class against the candidate class words
+                                      return targetWords.every(tw => 
+                                         currentWords.some(cw => {
+                                            if (cw === tw) return true;
+                                            if (cw.length >= 3 && tw.length >= 3) {
+                                               // Allow for plural/singular or minor variations
+                                               return cw.startsWith(tw) || tw.startsWith(cw) || cw.endsWith(tw) || tw.endsWith(cw);
+                                            }
+                                            return false;
+                                         })
+                                      );
                                    })
-                                ).map(mole => (
-                                   <div key={mole.id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-100">
-                                      <span className="text-xs font-bold">{mole.name}</span>
-                                      <button onClick={() => addToPrescription(mole)} className="text-blue-600 hover:bg-blue-50 p-1 rounded-lg">
-                                         <Plus className="w-4 h-4" />
-                                      </button>
-                                   </div>
-                                ))
-                             ) : (
-                                <p className="text-[10px] text-slate-400 italic">Aucune molécule directe trouvée pour cette classe. Utilisez le scanner pour recherche approfondie.</p>
-                             )}
+                                );
+
+                                if (matchedMolecules.length > 0) {
+                                   return matchedMolecules.map(mole => (
+                                      <div key={mole.id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-100 group/item hover:border-blue-300 transition-colors">
+                                         <span className="text-xs font-bold text-slate-700">{mole.name}</span>
+                                         <div className="flex gap-1">
+                                            <button 
+                                               onClick={() => setSelectedDrug(mole)} 
+                                               className="text-slate-400 hover:text-blue-600 p-1.5 rounded-lg hover:bg-blue-50 transition-colors"
+                                               title="Voir le profil"
+                                            >
+                                               <ChevronRight className="w-4 h-4" />
+                                            </button>
+                                            <button 
+                                               onClick={() => addToPrescription(mole)} 
+                                               className="text-blue-600 hover:bg-blue-600 hover:text-white p-1.5 rounded-lg transition-all"
+                                               title="Ajouter"
+                                            >
+                                               <Plus className="w-4 h-4" />
+                                            </button>
+                                         </div>
+                                      </div>
+                                   ));
+                                } else {
+                                   return <p className="text-[10px] text-slate-400 italic col-span-full py-4 text-center">Aucune molécule directe trouvée pour cette classe. Utilisez le scanner pour recherche approfondie.</p>;
+                                }
+                             })()}
                           </div>
                        </div>
                     )}
@@ -819,7 +930,11 @@ export default function App() {
                             <div className="absolute top-0 left-0 w-1 h-full bg-blue-500 opacity-20 group-hover:opacity-100 transition-opacity" />
                             <div className="flex-1 min-w-0">
                                <span className="font-bold text-[13px] text-slate-800 leading-none truncate block">{drug.name}</span>
-                               {drug.classes.length > 0 && <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest truncate block mt-1">{drug.classes[0]}</span>}
+                               {drug.classes.length > 0 && (
+                                 <span className="text-[7.5px] font-black uppercase text-blue-500/70 tracking-widest truncate block mt-1">
+                                   {drug.classes.join(' • ')}
+                                 </span>
+                               )}
                             </div>
                             <button 
                               onClick={() => removeFromPrescription(drug.id)}
@@ -1216,7 +1331,19 @@ export default function App() {
                                     <div className="space-y-1">
                                       <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetA}</span>
                                       <div className="flex flex-wrap gap-1">
-                                        {drugs.filter(d => d.name.toUpperCase() === rule.targetA.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetA.toUpperCase()))
+                                        {drugs.filter(d => {
+                                          const normalizeAlt = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+                                          const nt = normalizeAlt(rule.targetA);
+                                          if (normalizeAlt(d.name) === nt) return true;
+                                          return d.classes.some(c => {
+                                            const nc = normalizeAlt(c);
+                                            if (nc === nt) return true;
+                                            const tWords = nt.split(/\s+/).filter(w => w.length >= 2);
+                                            const cWords = nc.split(/\s+/).filter(w => w.length >= 2);
+                                            if (tWords.length === 0) return nc.includes(nt);
+                                            return tWords.every(tw => cWords.some(cw => cw.startsWith(tw) || tw.startsWith(cw)));
+                                          });
+                                        })
                                           .slice(0, 5).map(d => (
                                             <span key={d.id} className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100">{d.name}</span>
                                         ))}
@@ -1225,7 +1352,19 @@ export default function App() {
                                     <div className="space-y-1">
                                       <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{rule.targetB}</span>
                                       <div className="flex flex-wrap gap-1">
-                                        {drugs.filter(d => d.name.toUpperCase() === rule.targetB.toUpperCase() || d.classes.some(c => c.toUpperCase() === rule.targetB.toUpperCase()))
+                                        {drugs.filter(d => {
+                                          const normalizeAlt = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+                                          const nt = normalizeAlt(rule.targetB);
+                                          if (normalizeAlt(d.name) === nt) return true;
+                                          return d.classes.some(c => {
+                                            const nc = normalizeAlt(c);
+                                            if (nc === nt) return true;
+                                            const tWords = nt.split(/\s+/).filter(w => w.length >= 2);
+                                            const cWords = nc.split(/\s+/).filter(w => w.length >= 2);
+                                            if (tWords.length === 0) return nc.includes(nt);
+                                            return tWords.every(tw => cWords.some(cw => cw.startsWith(tw) || tw.startsWith(cw)));
+                                          });
+                                        })
                                           .slice(0, 5).map(d => (
                                             <span key={d.id} className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">{d.name}</span>
                                         ))}

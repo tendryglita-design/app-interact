@@ -60,10 +60,11 @@ export const seedDatabase = async (force = false) => {
     const drugsRef = collection(db, 'drugs');
     
     if (!force) {
-      const existingDrugs = await getDocs(query(drugsRef, limit(1)));
-      if (!existingDrugs.empty) {
+      const existingDrugs = await getDocs(collection(db, 'drugs'));
+      if (!existingDrugs.empty && existingDrugs.size >= MOCK_DRUGS.length) {
         return true;
       }
+      console.log(`Cloud data outdated (${existingDrugs.size} vs ${MOCK_DRUGS.length}). Re-seeding...`);
     }
     
     console.log(`Starting batched seeding process (Drugs: ${MOCK_DRUGS.length}, Rules: ${ANSM_RULES.length})...`);

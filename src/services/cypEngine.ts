@@ -7,18 +7,20 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
 
   if (drugList.length < 2) return [];
 
+  const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+
   // Pre-normalize drugs for faster matching
   const normalizedDrugs = drugList.map(d => ({
     original: d,
-    upperName: d.name.toUpperCase().trim(),
-    upperClasses: d.classes.map(c => c.toUpperCase().trim())
+    upperName: normalize(d.name),
+    upperClasses: d.classes.map(c => normalize(c))
   }));
 
   // Pre-normalize rules (since we don't know if they are already normalized)
   const rulesToUse = dynamicRules.map(rule => ({
     ...rule,
-    tA: rule.targetA.toUpperCase().trim(),
-    tB: rule.targetB.toUpperCase().trim()
+    tA: normalize(rule.targetA),
+    tB: normalize(rule.targetB)
   }));
 
   // 1. Specific Interaction Rules (Pharmacodynamic & Specific PK)
@@ -35,12 +37,29 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
     if (upperClasses.includes(target)) return true;
 
     return upperClasses.some(c => {
-      if (c.length <= 3 || target.length <= 3) {
-        if (getRegex(c).test(target)) return true;
-        if (getRegex(target).test(c)) return true;
-        return false;
+      if (c === target) return true;
+      
+      // Strict inclusion: the longer string must contain the shorter one as a whole word
+      if (target.length <= 3) {
+        return new RegExp(`\\b${target}\\b`, 'i').test(c);
       }
-      return c.includes(target) || target.includes(c);
+      
+      const targetWords = target.split(/\s+/).filter(w => w.length > 2);
+      const currentWords = c.split(/\s+/).filter(w => w.length > 2);
+      
+      if (targetWords.length === 0) return false;
+
+      // Every word in 'target' must be found as a whole word or a prefix/suffix match in 'current'
+      return targetWords.every(tw => 
+        currentWords.some(cw => {
+          if (cw === tw) return true;
+          if (cw.length > 5 && tw.length > 5) {
+            // Check for prefix/suffix match for longer words to handle plurals or minor variations
+            return cw.startsWith(tw) || tw.startsWith(cw) || cw.endsWith(tw) || tw.endsWith(cw);
+          }
+          return false;
+        })
+      );
     });
   };
 
