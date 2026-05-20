@@ -1,14 +1,14 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, AlertOctagon, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown } from 'lucide-react';
+import { Search, Info, AlertTriangle, AlertOctagon, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown, Printer, Settings } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import Fuse from 'fuse.js';
 import { MOCK_DRUGS } from './data/mockDrugs';
 import { ANSM_RULES } from './data/ansmRules';
-import { Drug, InteractionResult, Severity, Role, ConstraintLevel } from './types';
-import { analyzeInteractions } from './services/cypEngine';
-import { fetchDrugs, fetchRules, seedDatabase, saveDrug } from './services/dbService';
+import { Drug, InteractionResult, Severity, Role, ConstraintLevel, CytoType, Strength } from './types';
+import { analyzeInteractions, deduplicateRules } from './services/cypEngine';
+import { fetchDrugs, fetchRules, seedDatabase, saveDrug, saveRule } from './services/dbService';
 import { testFirestoreConnection, auth } from './lib/firebase';
 import { analyzeInteractionsWithAI } from './services/geminiService';
 
@@ -24,6 +24,24 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [serverStats, setServerStats] = useState<{ activeUsers: number; serverVersion: string; syncStatus?: string; sources?: string[] } | null>(null);
+
+  // Admin Database Workspace States
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const [adminDrugName, setAdminDrugName] = useState('');
+  const [adminDrugClasses, setAdminDrugClasses] = useState('');
+  const [adminDrugInteractions, setAdminDrugInteractions] = useState<{ cypName: CytoType; role: Role; strength: Strength }[]>([]);
+  const [currentCypName, setCurrentCypName] = useState<CytoType>(CytoType.CYP3A4_5);
+  const [currentRole, setCurrentRole] = useState<Role>(Role.SUBSTRATE);
+  const [currentStrength, setCurrentStrength] = useState<Strength>(Strength.MAJOR);
+  const [adminDrugMessage, setAdminDrugMessage] = useState<{ text: string; isError: boolean } | null>(null);
+
+  const [adminRuleTargetA, setAdminRuleTargetA] = useState('');
+  const [adminRuleTargetB, setAdminRuleTargetB] = useState('');
+  const [adminRuleLevel, setAdminRuleLevel] = useState<ConstraintLevel>(ConstraintLevel.CI);
+  const [adminRuleType, setAdminRuleType] = useState<'pharmacocinétique' | 'pharmacodynamique'>('pharmacocinétique');
+  const [adminRuleMech, setAdminRuleMech] = useState('');
+  const [adminRuleRec, setAdminRuleRec] = useState('');
+  const [adminRuleMessage, setAdminRuleMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
   // AI Analysis States
   const [aiInteractions, setAiInteractions] = useState<InteractionResult[]>([]);
@@ -138,7 +156,7 @@ export default function App() {
       // Fast check - if we have drugs already, we're probably fine to start showing them
       if (drugs.length === 0) {
         setDrugs(MOCK_DRUGS);
-        setRules(ANSM_RULES);
+        setRules(deduplicateRules(ANSM_RULES));
       }
 
       const isConnected = await testFirestoreConnection();
@@ -173,7 +191,7 @@ export default function App() {
       }));
 
       setDrugs(cleanDrugs);
-      setRules(cleanRules);
+      setRules(deduplicateRules(cleanRules));
       
       setDbStatus(isOnline ? 'connected' : 'syncing');
     } catch (error) {
@@ -386,6 +404,164 @@ export default function App() {
     });
     return Object.entries(classGroups).filter(([_, list]) => list.length > 1);
   }, [prescription]);
+
+  const [severityFilter, setSeverityFilter] = useState<'all' | 'severe' | 'moderate' | 'apec'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'pharmacocinétique' | 'pharmacodynamique'>('all');
+  const [showEnzymes, setShowEnzymes] = useState(true);
+  const [copiedReport, setCopiedReport] = useState(false);
+
+  const enzymeOccupancy = useMemo(() => {
+    const map: Record<string, { substrates: string[], inhibitors: string[], inducers: string[] }> = {
+      '1A2': { substrates: [], inhibitors: [], inducers: [] },
+      '2B6': { substrates: [], inhibitors: [], inducers: [] },
+      '2C8': { substrates: [], inhibitors: [], inducers: [] },
+      '2C9': { substrates: [], inhibitors: [], inducers: [] },
+      '2C19': { substrates: [], inhibitors: [], inducers: [] },
+      '2D6': { substrates: [], inhibitors: [], inducers: [] },
+      '2E1': { substrates: [], inhibitors: [], inducers: [] },
+      '3A4/5': { substrates: [], inhibitors: [], inducers: [] },
+      'Pgp': { substrates: [], inhibitors: [], inducers: [] },
+    };
+
+    prescription.forEach(drug => {
+      drug.interactions?.forEach(inter => {
+        const cylStr = String(inter.cypName);
+        if (map[cylStr]) {
+          if (inter.role === 'substrate') {
+            map[cylStr].substrates.push(drug.name);
+          } else if (inter.role === 'inhibitor') {
+            map[cylStr].inhibitors.push(drug.name);
+          } else if (inter.role === 'inducer') {
+            map[cylStr].inducers.push(drug.name);
+          }
+        }
+      });
+    });
+
+    return map;
+  }, [prescription]);
+
+  const hasAnyEnzymeUsage = useMemo(() => {
+    return Object.values(enzymeOccupancy).some((usage: any) => usage.substrates.length > 0 || usage.inhibitors.length > 0 || usage.inducers.length > 0);
+  }, [enzymeOccupancy]);
+
+  const filteredInteractions = useMemo(() => {
+    return interactions.filter(inter => {
+      // Severity Filter
+      if (severityFilter === 'severe') {
+        const isSevere = inter.severity === Severity.HIGH || inter.constraintLevel === ConstraintLevel.CI || inter.constraintLevel === ConstraintLevel.ASDEC;
+        if (!isSevere) return false;
+      } else if (severityFilter === 'moderate') {
+        const isMod = inter.severity === Severity.MODERATE || inter.constraintLevel === ConstraintLevel.PE;
+        if (!isMod) return false;
+      } else if (severityFilter === 'apec') {
+        const isApec = inter.constraintLevel === ConstraintLevel.APEC;
+        if (!isApec) return false;
+      }
+
+      // Type Filter
+      if (typeFilter !== 'all' && inter.type !== typeFilter) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [interactions, severityFilter, typeFilter]);
+
+  const handleCopyReport = () => {
+    if (prescription.length === 0) return;
+    
+    let reportText = `==================================================\n`;
+    reportText += `   COMPTE-RENDU COMPATIBILITÉ ORDONNANCE (ANSM)   \n`;
+    reportText += `   Généré le : ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}   \n`;
+    reportText += `==================================================\n\n`;
+    
+    reportText += `MOLÉCULES PRESCRITES (${prescription.length}) :\n`;
+    prescription.forEach(d => {
+      reportText += `- ${d.name} [Classe(s) : ${d.classes.join(', ')}]\n`;
+    });
+    reportText += `\n`;
+    
+    if (activeRedundancies.length > 0) {
+      reportText += `DOUBLONS THÉRAPEUTIQUES DÉTECTÉS :\n`;
+      activeRedundancies.forEach(([cls, list]) => {
+        reportText += `⚠️ Classe [${cls}] : ${list.join(' + ')}\n`;
+      });
+      reportText += `\n`;
+    }
+    
+    reportText += `ALERTES INTERACTIONS DETECTÉES (${interactions.length}) :\n`;
+    if (interactions.length === 0) {
+      reportText += `✅ Aucune interaction majeure signalée dans le référentiel.\n`;
+    } else {
+      interactions.forEach((inter, idx) => {
+        reportText += `[Alerte #${idx + 1}] : ${inter.involvedDrugs?.join(' + ')} [Niveau : ${inter.constraintLevel || inter.severity}]\n`;
+        reportText += `  - Type d'effet : ${inter.type || 'Inconnu'}\n`;
+        if (inter.cypName) reportText += `  - Voie impliquée : ${inter.cypName}\n`;
+        reportText += `  - Mécanisme : ${inter.mechanism}\n`;
+        reportText += `  - Conseil patient : ${inter.recommendation}\n\n`;
+      });
+    }
+    
+    reportText += `--------------------------------------------------\n`;
+    reportText += `L'absence d'alerte ne dispense pas d'une validation clinique par un pharmacien ou médecin référent.\n`;
+    reportText += `==================================================\n`;
+    
+    navigator.clipboard.writeText(reportText).then(() => {
+      setCopiedReport(true);
+      setTimeout(() => setCopiedReport(false), 2000);
+    }).catch(err => {
+      console.error('Clipboard copy failed:', err);
+    });
+  };
+
+  const handleDownloadReport = () => {
+    if (prescription.length === 0) return;
+    
+    let reportText = `==================================================\n`;
+    reportText += `   COMPTE-RENDU COMPATIBILITÉ ORDONNANCE (ANSM)   \n`;
+    reportText += `   Généré le : ${new Date().toLocaleDateString('fr-FR')}   \n`;
+    reportText += `==================================================\n\n`;
+    
+    reportText += `MOLÉCULES PRESCRITES (${prescription.length}) :\n`;
+    prescription.forEach(d => {
+      reportText += `- ${d.name} [Classe(s) : ${d.classes.join(', ')}]\n`;
+    });
+    reportText += `\n`;
+    
+    if (activeRedundancies.length > 0) {
+      reportText += `DOUBLONS THÉRAPEUTIQUES DÉTECTÉS :\n`;
+      activeRedundancies.forEach(([cls, list]) => {
+        reportText += `⚠️ Classe [${cls}] : ${list.join(' + ')}\n`;
+      });
+      reportText += `\n`;
+    }
+    
+    reportText += `ALERTES INTERACTIONS DETECTÉES (${interactions.length}) :\n`;
+    if (interactions.length === 0) {
+      reportText += `✅ Aucune interaction majeure signalée dans le référentiel.\n`;
+    } else {
+      interactions.forEach((inter, idx) => {
+        reportText += `[Alerte #${idx + 1}] : ${inter.involvedDrugs?.join(' + ')} [Niveau : ${inter.constraintLevel || inter.severity}]\n`;
+        reportText += `  - Type d'effet : ${inter.type || 'Inconnu'}\n`;
+        if (inter.cypName) reportText += `  - Voie impliquée : ${inter.cypName}\n`;
+        reportText += `  - Mécanisme : ${inter.mechanism}\n`;
+        reportText += `  - Conseil patient : ${inter.recommendation}\n\n`;
+      });
+    }
+    
+    reportText += `--------------------------------------------------\n`;
+    reportText += `L'absence d'alerte ne dispense pas d'une validation clinique par un pharmacien ou médecin référent.\n`;
+    reportText += `==================================================\n`;
+
+    const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `compte_rendu_ordonnance_${new Date().toISOString().substring(0, 10)}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const maxSeverity = useMemo(() => {
     if (interactions.length === 0) return null;
@@ -1250,27 +1426,343 @@ export default function App() {
                       />
                     </div>
                     {isAdmin && (
-                      <button
-                        onClick={async () => {
-                          if (confirm(`Voulez-vous synchroniser la base ?\n\nDonnées locales:\n- ${MOCK_DRUGS.length} Molécules\n- ${ANSM_RULES.length} Règles\n\nCeci corrigera le décalage (actuellement ${rules.length} règles en ligne).`)) {
-                            setDbStatus('syncing');
-                            const success = await seedDatabase(true);
-                            if (success) {
-                              await initDb();
-                              alert("✅ Base de données synchronisée avec succès !");
-                            } else {
-                              alert("❌ Erreur lors de la synchronisation. Vérifiez votre connexion.");
-                              setDbStatus('error');
+                      <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                        <button
+                          onClick={() => setIsAdminPanelOpen(!isAdminPanelOpen)}
+                          className={`flex items-center gap-2 px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg transition-all active:scale-95 whitespace-nowrap ${isAdminPanelOpen ? 'bg-indigo-600 text-white shadow-indigo-600/20' : 'bg-slate-200 hover:bg-slate-300 text-slate-700 shadow-slate-200/10'}`}
+                        >
+                          <Settings className="w-3.5 h-3.5" /> {isAdminPanelOpen ? 'Fermer Éditeur' : 'Gérer Référentiel'}
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (confirm(`Voulez-vous synchroniser la base ?\n\nDonnées locales:\n- ${MOCK_DRUGS.length} Molécules\n- ${ANSM_RULES.length} Règles\n\nCeci corrigera le décalage (actuellement ${rules.length} règles en ligne).`)) {
+                              setDbStatus('syncing');
+                              const success = await seedDatabase(true);
+                              if (success) {
+                                await initDb();
+                                alert("✅ Base de données synchronisée avec succès !");
+                              } else {
+                                alert("❌ Erreur lors de la synchronisation. Vérifiez votre connexion.");
+                                setDbStatus('error');
+                              }
                             }
-                          }
-                        }}
-                        className="flex items-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-600/20 transition-all active:scale-95 whitespace-nowrap"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" /> Synchroniser
-                      </button>
+                          }}
+                          className="flex items-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-600/20 transition-all active:scale-95 whitespace-nowrap"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" /> Synchroniser
+                        </button>
+                      </div>
                     )}
                   </motion.div>
                 </div>
+
+                {/* Espace d'Administration du Référentiel */}
+                <AnimatePresence>
+                  {isAdmin && isAdminPanelOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                      animate={{ opacity: 1, height: 'auto', marginBottom: 32 }}
+                      exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                      transition={{ duration: 0.3, ease: "easeInOut" }}
+                      className="bg-slate-900 text-slate-100 p-6 sm:p-8 rounded-[2rem] border border-slate-850 relative overflow-hidden shadow-2xl shadow-slate-900/40 relative z-20"
+                    >
+                      <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
+                      <div className="absolute bottom-0 left-0 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+                      
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-slate-800 pb-4 relative z-10 w-full">
+                        <div>
+                          <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                            <Settings className="w-4.5 h-4.5 text-indigo-400" />
+                            Console Référentiel Expert
+                          </h3>
+                          <p className="text-slate-400 text-[10px] font-semibold mt-0.5">Enrichissez la base avec de nouvelles molécules et règles de sécurité en temps réel.</p>
+                        </div>
+                        <span className="bg-indigo-500/10 text-indigo-400 text-[9px] font-bold px-3 py-1 rounded-full uppercase tracking-widest border border-indigo-500/10 shrink-0">
+                          Mode Administrateur Libre
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
+                        
+                        {/* Formulation Molécules */}
+                        <div className="bg-slate-950/45 p-5 rounded-2xl border border-slate-800 space-y-4">
+                          <div className="border-b border-slate-800 pb-2">
+                            <h4 className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-2">
+                              <Pill className="w-4 h-4 text-indigo-400" /> Ajouter une Molécule
+                            </h4>
+                            <p className="text-[9px] text-slate-500 font-semibold">Créez une molécule thérapeutique dotée d'interactions Cytochrome/Pgp.</p>
+                          </div>
+
+                          {adminDrugMessage && (
+                            <div className={`p-4 rounded-xl border text-[11px] font-bold ${adminDrugMessage.isError ? 'bg-red-500/10 border-red-500/20 text-red-400' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'}`}>
+                              {adminDrugMessage.text}
+                            </div>
+                          )}
+
+                          <div className="space-y-3">
+                            <div>
+                              <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Nom chimique / Molécule (*)</label>
+                              <input 
+                                type="text"
+                                placeholder="ex: Régorafénib, Lévothyroxine, Bictégravir..."
+                                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-white"
+                                value={adminDrugName}
+                                onChange={(e) => setAdminDrugName(e.target.value)}
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Classes Thérapeutiques (*)</label>
+                              <input 
+                                type="text"
+                                placeholder="ex: ANTIVIRAUX, INHIBITEURS DE L'INTÉGRASE (séparées par virgules)"
+                                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-white"
+                                value={adminDrugClasses}
+                                onChange={(e) => setAdminDrugClasses(e.target.value)}
+                              />
+                            </div>
+
+                            {/* interactions blocks */}
+                            <div className="bg-slate-900/50 p-4 rounded-xl border border-slate-800 space-y-3">
+                              <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1 border-b border-slate-800 pb-1">Interactions Cytochromes & Pgp</label>
+                              
+                              <div className="grid grid-cols-3 gap-2">
+                                <div>
+                                  <label className="block text-[8px] uppercase tracking-wider text-slate-500 mb-0.5">Enzyme / Glyco</label>
+                                  <select 
+                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-white focus:outline-none"
+                                    value={currentCypName}
+                                    onChange={(e: any) => setCurrentCypName(e.target.value)}
+                                  >
+                                    {Object.values(CytoType).map(v => (
+                                      <option key={v} value={v}>{v}</option>
+                                    ))}
+                                  </select>
+                                </div>
+
+                                <div>
+                                  <label className="block text-[8px] uppercase tracking-wider text-slate-500 mb-0.5">Rôle CYP</label>
+                                  <select 
+                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-white focus:outline-none"
+                                    value={currentRole}
+                                    onChange={(e: any) => setCurrentRole(e.target.value)}
+                                  >
+                                    {Object.values(Role).map(v => (
+                                      <option key={v} value={v}>{v}</option>
+                                    ))}
+                                  </select>
+                                </div>
+
+                                <div>
+                                  <label className="block text-[8px] uppercase tracking-wider text-slate-500 mb-0.5">Force</label>
+                                  <select 
+                                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-white focus:outline-none"
+                                    value={currentStrength}
+                                    onChange={(e: any) => setCurrentStrength(e.target.value)}
+                                  >
+                                    {Object.values(Strength).map(v => (
+                                      <option key={v} value={v}>{v}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAdminDrugInteractions(prev => [
+                                    ...prev, 
+                                    { cypName: currentCypName, role: currentRole, strength: currentStrength }
+                                  ]);
+                                }}
+                                className="w-full py-1.5 bg-slate-800 hover:bg-slate-750 text-indigo-400 rounded-lg text-[9px] font-bold uppercase tracking-widest border border-slate-700 transition"
+                              >
+                                + Enregistrer Interaction
+                              </button>
+
+                              {adminDrugInteractions.length > 0 && (
+                                <div className="space-y-1.5 max-h-24 overflow-y-auto pr-1">
+                                  {adminDrugInteractions.map((act, iIdx) => (
+                                    <div key={iIdx} className="flex justify-between items-center bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-[9px] font-bold">
+                                      <div className="flex gap-2 items-center">
+                                        <span className="text-white font-mono">{act.cypName}</span>
+                                        <span className="text-indigo-400 leading-none">{act.role}</span>
+                                        <span className="text-slate-500 text-[8px] leading-none">({act.strength})</span>
+                                      </div>
+                                      <button 
+                                        type="button"
+                                        onClick={() => setAdminDrugInteractions(prev => prev.filter((_, idx) => idx !== iIdx))}
+                                        className="text-red-500 hover:text-red-400"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!adminDrugName.trim()) {
+                                  setAdminDrugMessage({ text: "Le nom de la molécule est requis.", isError: true });
+                                  return;
+                                }
+                                const id = adminDrugName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").trim();
+                                const newDrug: Drug = {
+                                  id,
+                                  name: adminDrugName.trim(),
+                                  classes: adminDrugClasses.split(',').map(c => c.trim().toUpperCase()).filter(Boolean),
+                                  interactions: adminDrugInteractions
+                                };
+                                setAdminDrugMessage(null);
+                                const success = await saveDrug(newDrug);
+                                if (success) {
+                                  setDrugs(prev => [...prev.filter(d => d.id !== newDrug.id), newDrug]);
+                                  setAdminDrugName('');
+                                  setAdminDrugClasses('');
+                                  setAdminDrugInteractions([]);
+                                  setAdminDrugMessage({ text: `Molécule '${newDrug.name}' sauvegardée avec succès !`, isError: false });
+                                } else {
+                                  setAdminDrugMessage({ text: "Erreur de communication avec Firestore.", isError: true });
+                                }
+                              }}
+                              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-indigo-600/20 transition duration-150"
+                            >
+                              Sauvegarder Molécule
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Formulation Règles ANSM */}
+                        <div className="bg-slate-950/45 p-5 rounded-2xl border border-slate-800 space-y-4">
+                          <div className="border-b border-slate-800 pb-2">
+                            <h4 className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-2">
+                              <AlertTriangle className="w-4 h-4 text-amber-500" /> Ajouter une Directive ANSM
+                            </h4>
+                            <p className="text-[9px] text-slate-500 font-semibold">Spécifiez une directive de contre-indication, précaution ou alerte clinique.</p>
+                          </div>
+
+                          {adminRuleMessage && (
+                            <div className={`p-4 rounded-xl border text-[11px] font-bold ${adminRuleMessage.isError ? 'bg-red-500/10 border-red-500/20 text-red-400' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'}`}>
+                              {adminRuleMessage.text}
+                            </div>
+                          )}
+
+                          <div className="space-y-3">
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Cible Alpha (*)</label>
+                                <input 
+                                  type="text"
+                                  placeholder="Molécule ou Classe"
+                                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-white uppercase"
+                                  value={adminRuleTargetA}
+                                  onChange={(e) => setAdminRuleTargetA(e.target.value)}
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Cible Bêta (*)</label>
+                                  <input 
+                                  type="text"
+                                  placeholder="Molécule ou Classe"
+                                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-white uppercase"
+                                  value={adminRuleTargetB}
+                                  onChange={(e) => setAdminRuleTargetB(e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Niveau d'Alerte</label>
+                                <select 
+                                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                  value={adminRuleLevel}
+                                  onChange={(e: any) => setAdminRuleLevel(e.target.value)}
+                                >
+                                  {Object.values(ConstraintLevel).map(v => (
+                                    <option key={v} value={v}>{v}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Type d'effet</label>
+                                <select 
+                                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                  value={adminRuleType}
+                                  onChange={(e: any) => setAdminRuleType(e.target.value)}
+                                >
+                                  <option value="pharmacocinétique">Pharmacocinétique</option>
+                                  <option value="pharmacodynamique">Pharmacodynamique</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Mécanisme Physiopathologique (*)</label>
+                              <textarea 
+                                placeholder="ex: Augmentation des concentrations plasmatiques de la cible et risque majoré de rhabdomyolyse..."
+                                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-white h-16 resize-none"
+                                value={adminRuleMech}
+                                onChange={(e) => setAdminRuleMech(e.target.value)}
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[9px] uppercase font-bold tracking-widest text-slate-400 mb-1">Recommandation Clinique / Action (*)</label>
+                              <textarea 
+                                placeholder="ex: Contre-indication absolue. Envisager l'interruption temporaire du traitement..."
+                                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-white h-16 resize-none"
+                                value={adminRuleRec}
+                                onChange={(e) => setAdminRuleRec(e.target.value)}
+                              />
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!adminRuleTargetA.trim() || !adminRuleTargetB.trim() || !adminRuleMech.trim() || !adminRuleRec.trim()) {
+                                  setAdminRuleMessage({ text: "Toutes les informations (*) sont obligatoires.", isError: true });
+                                  return;
+                                }
+                                const targetA = adminRuleTargetA.toUpperCase().trim();
+                                const targetB = adminRuleTargetB.toUpperCase().trim();
+                                const newRule = {
+                                  targetA,
+                                  targetB,
+                                  level: adminRuleLevel,
+                                  type: adminRuleType,
+                                  mechanism: adminRuleMech,
+                                  recommendation: adminRuleRec,
+                                  tA: targetA,
+                                  tB: targetB
+                                };
+                                setAdminRuleMessage(null);
+                                const success = await saveRule(newRule);
+                                if (success) {
+                                  setRules(prev => deduplicateRules([...prev, newRule]));
+                                  setAdminRuleTargetA('');
+                                  setAdminRuleTargetB('');
+                                  setAdminRuleMech('');
+                                  setAdminRuleRec('');
+                                  setAdminRuleMessage({ text: `Directives '${targetA} ⇿ ${targetB}' enregistrées !`, isError: false });
+                                } else {
+                                  setAdminRuleMessage({ text: "Erreur de persistence Firestore.", isError: true });
+                                }
+                              }}
+                              className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-[10px] uppercase tracking-widest shadow-lg shadow-amber-500/25 transition duration-150"
+                            >
+                              Sauvegarder la Directive
+                            </button>
+                          </div>
+                        </div>
+
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <motion.div 
                   initial="hidden"

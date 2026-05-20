@@ -16,12 +16,11 @@ export const fetchDrugs = async () => {
       drugsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Drug[];
     }
 
-    // Prioritize local data if it's more complete than what's in the cloud
-    if (drugsData.length < MOCK_DRUGS.length) {
-      console.log(`Cloud drugs (${drugsData.length}) < Local drugs (${MOCK_DRUGS.length}). Using local.`);
-      return MOCK_DRUGS;
-    }
-    return drugsData;
+    // Merge both to avoid losing any offline or newly created Admin drugs!
+    const mergedMap = new Map<string, Drug>();
+    MOCK_DRUGS.forEach(d => mergedMap.set(d.id, d));
+    drugsData.forEach(d => mergedMap.set(d.id, d));
+    return Array.from(mergedMap.values());
   } catch (error) {
     console.warn('Fetch drugs failed, returning local data.', error);
     return MOCK_DRUGS;
@@ -39,12 +38,17 @@ export const fetchRules = async () => {
       rulesData = querySnapshot.docs.map(doc => doc.data());
     }
 
-    // Prioritize local data if it's more complete (e.g. 706 vs 82)
-    if (rulesData.length < ANSM_RULES.length) {
-      console.log(`Cloud rules (${rulesData.length}) < Local rules (${ANSM_RULES.length}). Using local.`);
-      return ANSM_RULES;
-    }
-    return rulesData;
+    // Merge by computing a unique key for each rule (e.g., targetA + '-' + targetB + '-' + level)
+    const mergedMap = new Map<string, any>();
+    ANSM_RULES.forEach(r => {
+      const key = `${r.targetA}-${r.targetB}-${r.level}`.toUpperCase();
+      mergedMap.set(key, r);
+    });
+    rulesData.forEach(r => {
+      const key = `${r.targetA || r.tA}-${r.targetB || r.tB}-${r.level}`.toUpperCase();
+      mergedMap.set(key, r);
+    });
+    return Array.from(mergedMap.values());
   } catch (error) {
     console.warn('Fetch rules failed, returning local data.', error);
     return ANSM_RULES;
@@ -107,6 +111,17 @@ export const saveDrug = async (drug: Drug) => {
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `drugs/${drug.id}`);
+    return false;
+  }
+};
+
+export const saveRule = async (rule: any) => {
+  try {
+    const id = rule.id || `rule_custom_${Date.now()}`;
+    await setDoc(doc(db, 'rules', id), { ...rule, id });
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `rules/${rule.id || 'custom'}`);
     return false;
   }
 };

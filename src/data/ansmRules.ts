@@ -9858,11 +9858,307 @@ export const ANSM_RULES: SpecificRule[] = [
     type: "pharmacodynamique"
   },
   {
+    targetA: "MÉDICAMENTS HYPERKALIÉMIANTS",
+    targetB: "MÉDICAMENTS HYPERKALIÉMIANTS",
+    level: ConstraintLevel.ASDEC,
+    mechanism: "Risque de majoration de l'hyperkaliémie, potentiellement mortelle.",
+    recommendation: "Association déconseillée sauf nécessité absolue. Surveillance étroite de la kaliémie.",
+    type: "pharmacodynamique"
+  },
+  {
+    targetA: "MÉDICAMENTS NÉPHROTOXIQUES",
+    targetB: "MÉDICAMENTS NÉPHROTOXIQUES",
+    level: ConstraintLevel.PE,
+    mechanism: "Risque d'addition des effets néphrotoxiques.",
+    recommendation: "Surveillance renforcée de la fonction rénale (créatininémie, clairance).",
+    type: "pharmacodynamique"
+  },
+  {
+    targetA: "LITHIUM",
+    targetB: "DIURÉTIQUES",
+    level: ConstraintLevel.ASDEC,
+    mechanism: "Augmentation de la lithémie avec risque de toxicité (diminution de la clairance rénale du lithium).",
+    recommendation: "Surveillance stricte de la lithémie et ajustement éventuel de la posologie.",
+    type: "pharmacocinétique"
+  },
+  {
+    targetA: "LITHIUM",
+    targetB: "IEC",
+    level: ConstraintLevel.ASDEC,
+    mechanism: "Risque d'augmentation de la lithémie par diminution de son excrétion rénale.",
+    recommendation: "Association déconseillée. Si nécessaire, surveillance étroite de la lithémie.",
+    type: "pharmacocinétique"
+  },
+  {
     targetA: 'STATINES (MET. CYP3A4)',
     targetB: 'JUS DE PAMPLEMOUSSE',
     level: ConstraintLevel.ASDEC,
     mechanism: 'Inhibition du métabolisme intestinal des statines (simva/atorva).',
     recommendation: 'Éviter de boire du jus de pamplemousse en grande quantité (> 1L/j).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SACUBITRIL',
+    targetB: 'IEC',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque accru d\'angio-œdème par inhibition concomitante de la dégradation de la bradykinine.',
+    recommendation: 'Contre-indication absolue. Respecter un délai d\'au moins 36h entre l\'arrêt de l\'IEC et le début du sacubitril.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'IVABRADINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de bradycardie sévère par augmentation majeure (x7 à x8) des concentrations de l\'ivabradine par diminution de son métabolisme hépatique.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ALISKIREN',
+    targetB: 'IEC',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque de survenue d\'hypotension, d\'hyperkaliémie et d\'altération de la fonction rénale par double blocage du système rénine-angiotensine-aldostérone.',
+    recommendation: 'Association déconseillée chez la plupart des patients, et contre-indiquée chez les diabétiques ou insuffisants rénaux.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'ALISKIREN',
+    targetB: 'SARTANS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque accru d\'hypotension, d\'hyperkaliémie et d\'insuffisance rénale aiguë par association de deux bloqueurs du SRAA.',
+    recommendation: 'Association déconseillée. Contre-indiquée chez les patients diabétiques ou en cas d\'insuffisance rénale modérée à sévère.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'RANOLAZINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de surdosage de la ranolazine entraînant des allongements sévères du QT et des torsades de pointe.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LORLATINIB',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de toxicité hépatique sévère (augmentation des transaminases) et de perte d\'efficacité d\'origine pharmacocinétique de l\'antitumoral.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'POSACONAZOLE',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de rhabdomyolyse par majoration majeure du taux plasmatique de la simvastatine par inhibition puissante du CYP3A4.',
+    recommendation: 'Contre-indication absolue. Suspendre le traitement par simvastatine pendant toute la durée de l\'antifongique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'POSACONAZOLE',
+    targetB: 'ATORVASTATINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation des concentrations d\'atorvastatine avec risque accru de toxicité musculaire (myalgies, rhabdomyolyse).',
+    recommendation: 'Association déconseillée. Envisager une réduction temporaire de dose ou l\'arrêt de l\'atorvastatine si possible.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SUVOREXANT',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Majoration excessive de l\'effet sédatif et risque de somnolence diurne persistante par inhibition majeure du métabolisme du suvorexant.',
+    recommendation: 'Association déconseillée ou réduction de dose drastique sous contrôle clinique rapproché.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LEMBOREXANT',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation significative de l\'exposition au lemborexant avec somnolence profonde et altération cognitive.',
+    recommendation: 'Association déconseillée. Préférer un autre hypnotique ou éviter l\'inhibiteur puissant s\'il y a une alternative.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'APIXABAN',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Augmentation majeure des concentrations d\'apixaban par inhibition enzymatique et de transporteur (P-gp), multipliant le risque hémorragique par deux.',
+    recommendation: 'Association déconseillée. Envisager une alternative thérapeutique non-interactrice si possible.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'RIVAROXABAN',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition marquée de la clairance du rivaroxaban augmentant le risque d\'hémorragies majeures.',
+    recommendation: 'Contre-indication absolue avec l\'itraconazole, le kétoconazole, le voriconazole, le posaconazole et les inhibiteurs de protéase du VIH.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DABIGATRAN',
+    targetB: 'DRONEDARONE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration très significative de l\'exposition plasmatique au dabigatran par inhibition puissante de la P-glycoprotéine (P-gp) intestinale.',
+    recommendation: 'Contre-indication absolue. Préférer un autre traitement anticoagulant ou remplacer la dronédarone.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CICLOSPORINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation toxique des concentrations sanguines de ciclosporine (surdosage) par inhibition hépatique et intestinale complète du CYP3A4 avec risque d\'insuffisance rénale aiguë.',
+    recommendation: 'Précaution d\'emploi étroite. Contrôle rigoureux de la ciclosporinémie sanguine et réduction significative de la posologie de la ciclosporine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'AMIODARONE',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Risque de rhabdomyolyse par augmentation du taux circulant de statine (inhibition du CYP3A4). Semble également exister avec l\'atorvastatine.',
+    recommendation: 'Association déconseillée (ou dose maximale de simvastatine limitée à 20 mg/jour sous étroite surveillance des CPK).',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'VENETOCLAX',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation drastique de l\'exposition au vénétoclax (jusqu\'à x8) accroissant dramatiquement le risque de syndrome de lyse tumorale et de cytopénies.',
+    recommendation: 'Contre-indication absolue au moment de la phase d\'initiation et d\'augmentation progressive de la dose du vénétoclax.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IBRUTINIB',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition majeure du métabolisme de l\'ibrutinib créant des niveaux toxiques exposant à des complications hémorragiques ou des fibrillations auriculaires.',
+    recommendation: 'Contre-indication absolue. En cas d\'alternative thérapeutique impossible, suspendre l\'ibrutinib pendant l\'antibiothérapie ou l\'antifongique prescrit.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SILDENAFIL',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation des taux plasmatiques de sildénafil par inhibition compétitive de son élimination, majorant les effets vasodilatateurs et hypotenseurs.',
+    recommendation: 'Dose initiale réduite à 25 mg par prise chez les patients recevant déjà un inhibiteur de CYP3A4 comme le ritonavir, l\'érythromycine ou l\'itraconazole.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'MIDAZOLAM',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Sédation prolongée, dépression respiratoire et coma par inhibition puissante et complète du premier passage hépatique du midazolam oral.',
+    recommendation: 'Contre-indication absolue en cas d\'administration par voie orale. En cas de voie IV, requiert une réduction de dose et un protocole de réanimation à proximité.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ELEXACAFTOR',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation très importante des concentrations d\'elexacaftor par diminution de son métabolisme, majorant le risque d\'effets indésirables.',
+    recommendation: 'Réduction de dose drastique recommandée de la trithérapie (Kaftrio) selon les recommandations officielles (généralement prélèvement d\'un comprimé un jour sur deux).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ELEXACAFTOR',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution majeure de l\'exposition clinique à l\'elexacaftor, risquant d\'annihiler totalement l\'efficacité thérapeutique sur la mucoviscidose.',
+    recommendation: 'Association déconseillée. Préférer une alternative non-inductrice pour les traitements concomitants.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TEZACAFTOR',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Inhibition hépatique du CYP3A4 augmentant significativement l\'exposition au tezacaftor.',
+    recommendation: 'Ajuster le schéma thérapeutique de la trithérapie avec diminution de la fréquence de prise clinique sous surveillance.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TEZACAFTOR',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Accélération marquée de la clairance du tezacaftor entraînant une perte d\'efficacité clinique.',
+    recommendation: 'Association déconseillée.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IVACAFTOR',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.PE,
+    mechanism: 'Majoration massive de l\'exposition systémique à l\'ivacaftor (multipliée par 8 à 10) par inhibition puissante du CYP3A4.',
+    recommendation: 'Réduire impérativement la fréquence de prise à deux fois par semaine au lieu de deux fois par jour (en combinaison ou monothérapie).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'IVACAFTOR',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Perte quasi-totale de l\'efficacité thérapeutique de l\'ivacaftor suite à une métabolisation accélérée par induction enzymatique extrême.',
+    recommendation: 'Contre-indication absolue. Suspendre l\'inducteur ou l\'initiation de l\'ivacaftor.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'DOMPERIDONE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Surdosage de dompéridone entraînant un risque majeur d\'allongement de l\'intervalle QT, de torsades de pointe et de mort subite par défaillance cardiaque.',
+    recommendation: 'Contre-indication absolue. Choisir un autre antiémétique (ex: métoclopramide avec précautions, ou dompéridone seule si l\'inhibiteur est arrêté).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LURASIDONE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Multiplication des concentrations de lurasidone par inhibition hépatique, entraînant des rigidités extrapyramidales sévères, somnolences ou allongement du QT.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LURASIDONE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.CI,
+    mechanism: 'Accélération massive du métabolisme de la lurasidone par induction enzymatique, provoquant un effondrement de l\'effet protecteur de l\'antipsychotique.',
+    recommendation: 'Contre-indication absolue.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de toxicité systémique aiguë de la colchicine (myélosuppression, arrêt médullaire, rhabdomyolyse mortelle) par inhibition conjointe du CYP3A4 et de la P-glycoprotéine.',
+    recommendation: 'Contre-indication absolue (particulièrement stricte en cas d\'insuffisance rénale ou hépatique concomitante).',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'INHIBITEURS DE LA P-GP',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration dramatique des concentrations intracellulaires et plasmatiques de colchicine par blocage de la glycoprotéine P d\'efflux.',
+    recommendation: 'Contre-indication absolue. Envisager exceptionnellement une réduction extrême de posologique si l\'association est inévitable et que l\'élimination rénale est parfaite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ELIGLUSTAT',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP3A4',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque de surdosage aigu majeur en eliglustat entraînant un risque d\'allongement d\'intervalles cardiaques PR, QRS, et QT avec arythmies ventriculaires fatales.',
+    recommendation: 'Contre-indication absolue chez les métaboliseurs intermédiaires ou lents du CYP2D6, et hautement déconseillé chez les métaboliseurs rapides.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'BÉDAQUILINE',
+    targetB: 'INDUCTEURS ENZYMATIQUES PUISSANTS',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution significative de l\'exposition systémique à la bédaquiline par induction du CYP3A4, ce qui peut réduire considérablement son effet thérapeutique ou favoriser le développement d\'une résistance bactérienne.',
+    recommendation: 'Association déconseillée pendant le traitement actif de la tuberculose multirésistante. Préférer un autre antibiotique ou antifongique non inducteur.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FEZOLINETANT',
+    targetB: 'INHIBITEURS PUISSANTS DU CYP1A2',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation très importante des concentrations plasmatiques du fezolinetant par inhibition de sa métabolisation hépatique (CYP1A2), augmentant substantiellement le risque de toxicité hépatique (hausse des transaminases).',
+    recommendation: 'Contre-indication absolue. La fluvoxamine, l\'énoxacine ou d\'autres inhibiteurs puissants du CYP1A2 ne doivent pas être co-administrés.',
     type: 'pharmacocinétique'
   },
   {

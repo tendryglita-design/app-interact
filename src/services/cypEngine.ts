@@ -2,6 +2,29 @@
 import { Drug, Role, Strength, Severity, InteractionResult, CytoType, ConstraintLevel } from '../types';
 import { ANSM_RULES } from '../data/ansmRules';
 
+export function deduplicateRules(rules: any[]): any[] {
+  if (!rules || !Array.isArray(rules)) return [];
+  const seen = new Set<string>();
+  const normalizeAlt = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+  
+  return rules.filter(r => {
+    if (!r || !r.targetA || !r.targetB) return false;
+    const tA = normalizeAlt(r.targetA);
+    const tB = normalizeAlt(r.targetB);
+    const mech = normalizeAlt(r.mechanism || '');
+    
+    // Create order-independent targets key
+    const targetsKey = [tA, tB].sort().join('|');
+    const fullKey = `${targetsKey}|${mech}`;
+    
+    if (seen.has(fullKey)) {
+      return false;
+    }
+    seen.add(fullKey);
+    return true;
+  });
+}
+
 export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []): InteractionResult[] {
   const results: InteractionResult[] = [];
 
@@ -16,8 +39,9 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
     upperClasses: d.classes.map(c => normalize(c))
   }));
 
-  // Pre-normalize rules (since we don't know if they are already normalized)
-  const rulesToUse = dynamicRules.map(rule => ({
+  // Deduplicate and pre-normalize rules
+  const cleanRulesList = deduplicateRules(dynamicRules);
+  const rulesToUse = cleanRulesList.map(rule => ({
     ...rule,
     tA: normalize(rule.targetA),
     tB: normalize(rule.targetB)
@@ -227,70 +251,87 @@ export function analyzeInteractions(drugList: Drug[], dynamicRules: any[] = []):
   const pairGroups = new Map<string, InteractionResult[]>();
 
   results.forEach(res => {
-    const pairKey = res.involvedDrugs?.sort().join('|') || 'generic';
+    const pairKey = res.involvedDrugs ? [...res.involvedDrugs].sort().join('|') : 'generic';
     if (!pairGroups.has(pairKey)) pairGroups.set(pairKey, []);
     pairGroups.get(pairKey)!.push(res);
   });
 
   pairGroups.forEach((pairResults, pairKey) => {
-    const pairSeenRisks = new Map<string, InteractionResult>(); // Keyword -> Best Result
-
-    // Keywords that define "Risk Categories" for deduplication
-    const riskKeywords = [
-      'HÉMORRAGIQUE', 'HEMOR', 'KALIÉMIE', 'KALIÉ', 'KALI', 
-      'HYPOTENSION', 'HYPERTENSION', 'TENSIO', 
-      'LITHÉMIE', 'LITHI', 'QT', 'SÉROTONINERGIQUE', 'SEROTO',
-      'REIN', 'NÉPHRO', 'BRADYCARDI', 'CONVULSION', 'CONVUL',
-      'ULCÉR', 'DIGESTI'
-    ];
+    const mergedForPair: InteractionResult[] = [];
 
     pairResults.forEach(res => {
-      const upperMech = res.mechanism.toUpperCase();
-      let matchedKeyword = '';
+      // Find if we already have a similar warning for this pair
+      const existingIdx = mergedForPair.findIndex(existing => {
+        if (existing.type !== res.type) return false;
+        if (existing.cypName !== res.cypName) return false;
 
-      for (const kw of riskKeywords) {
-        if (upperMech.includes(kw)) {
-          matchedKeyword = kw;
-          break;
+        const cleanA = res.mechanism.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        const cleanB = existing.mechanism.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+
+        // High overlap medical checks
+        const hasHypoglycemia = cleanA.includes('HYPOGLY') && cleanB.includes('HYPOGLY');
+        const hasBradycardia = cleanA.includes('BRADYCARDI') && cleanB.includes('BRADYCARDI');
+        const hasHyperkalemia = (cleanA.includes('KALI') || cleanA.includes('POTASSIUM')) && (cleanB.includes('KALI') || cleanB.includes('POTASSIUM'));
+        const hasHemorrhage = (cleanA.includes('HEMOR') || cleanA.includes('SAIGN')) && (cleanB.includes('HEMOR') || cleanB.includes('SAIGN'));
+        const hasHypertension = cleanA.includes('HYPERTENSION') && cleanB.includes('HYPERTENSION');
+        const hasHypotension = (cleanA.includes('HYPOTENSION') || cleanA.includes('TENSIO')) && (cleanB.includes('HYPOTENSION') || cleanB.includes('TENSIO'));
+        const hasSerotonergic = cleanA.includes('SEROTO') && cleanB.includes('SEROTO');
+        const hasAtropinic = cleanA.includes('ATROPIN') && cleanB.includes('ATROPIN');
+        const hasSedative = (cleanA.includes('SEDAT') || cleanA.includes('SOMNOL')) && (cleanB.includes('SEDAT') || cleanB.includes('SOMNOL'));
+        const hasRenal = (cleanA.includes('REIN') || cleanA.includes('NEPHRO')) && (cleanB.includes('REIN') || cleanB.includes('NEPHRO'));
+        const hasQt = cleanA.includes('QT') && cleanB.includes('QT');
+
+        if (hasHypoglycemia || hasBradycardia || hasHyperkalemia || hasHemorrhage || hasHypertension || hasHypotension || hasSerotonergic || hasAtropinic || hasSedative || hasRenal || hasQt) {
+          return true;
         }
-      }
 
-      const dedupeKey = matchedKeyword || res.mechanism;
+        // Fallback Jaccard word similarity
+        const wordsA = new Set(cleanA.split(/\s+/).filter(w => w.length > 3));
+        const wordsB = new Set(cleanB.split(/\s+/).filter(w => w.length > 3));
+        if (wordsA.size === 0 || wordsB.size === 0) return false;
 
-      if (!pairSeenRisks.has(dedupeKey)) {
-        pairSeenRisks.set(dedupeKey, res);
+        let intersection = 0;
+        wordsA.forEach(w => {
+          if (wordsB.has(w)) intersection++;
+        });
+        const union = wordsA.size + wordsB.size - intersection;
+        const similarity = intersection / union;
+
+        return similarity >= 0.25;
+      });
+
+      if (existingIdx === -1) {
+        mergedForPair.push(res);
       } else {
-        const existing = pairSeenRisks.get(dedupeKey)!;
-        
-        // Preference:
-        // 1. Specific drug name matches (if available from source rule)
-        // 2. Higher constraint level (CI > ASDEC > PE)
-        
-        const existingScore = (existing.constraintLevel === ConstraintLevel.CI ? 10 : existing.constraintLevel === ConstraintLevel.ASDEC ? 5 : 1);
-        const currentScore = (res.constraintLevel === ConstraintLevel.CI ? 10 : res.constraintLevel === ConstraintLevel.ASDEC ? 5 : 1);
+        const existing = mergedForPair[existingIdx];
+        const resScore = res.constraintLevel === ConstraintLevel.CI ? 10 : res.constraintLevel === ConstraintLevel.ASDEC ? 5 : 1;
+        const existingScore = existing.constraintLevel === ConstraintLevel.CI ? 10 : existing.constraintLevel === ConstraintLevel.ASDEC ? 5 : 1;
 
-        if (currentScore > existingScore) {
-          pairSeenRisks.set(dedupeKey, res);
-        } else if (currentScore === existingScore) {
-          // If equal severity, keep the one that mentions the drug names in the mechanism or is shorter/clearer
-          if (res.mechanism.length < existing.mechanism.length) {
-             // Sometimes shorter is better, but maybe just keep the first one
+        if (resScore > existingScore) {
+          mergedForPair[existingIdx] = res;
+        } else if (resScore === existingScore) {
+          if (res.mechanism.length > existing.mechanism.length) {
+            mergedForPair[existingIdx] = res;
           }
         }
       }
     });
 
-    pairSeenRisks.forEach(res => finalResults.push(res));
+    mergedForPair.forEach(res => finalResults.push(res));
   });
 
   return finalResults.filter(res => {
     if (res.mechanism.startsWith('Redondance thérapeutique')) {
-      const pair = res.involvedDrugs?.sort().join('|') || '';
-      // Only keep class redundancy if no specific interaction was already found for this EXACT pair
-      const hasSpecific = finalResults.some(r => 
-        !r.mechanism.startsWith('Redondance') && 
-        r.involvedDrugs?.sort().join('|') === pair
-      );
+      const drugsInRedundancy = res.involvedDrugs || [];
+      if (drugsInRedundancy.length === 0) return true;
+
+      const hasSpecific = finalResults.some(r => {
+        if (r.mechanism.startsWith('Redondance')) return false;
+        const involved = r.involvedDrugs || [];
+        if (involved.length < 2) return false;
+        return involved.every(d => drugsInRedundancy.includes(d));
+      });
+
       return !hasSpecific;
     }
     return true;
