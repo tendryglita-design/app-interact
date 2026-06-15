@@ -3,6 +3,7 @@ import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'f
 import { Search, Info, AlertTriangle, AlertOctagon, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown, Printer, Settings } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
 import Fuse from 'fuse.js';
 import { MOCK_DRUGS } from './data/mockDrugs';
 import { ANSM_RULES } from './data/ansmRules';
@@ -10,10 +11,10 @@ import { Drug, InteractionResult, Severity, Role, ConstraintLevel, CytoType, Str
 import { analyzeInteractions, deduplicateRules } from './services/cypEngine';
 import { fetchDrugs, fetchRules, seedDatabase, saveDrug, saveRule } from './services/dbService';
 import { testFirestoreConnection, auth } from './lib/firebase';
-import { analyzeInteractionsWithAI } from './services/geminiService';
+import { analyzeInteractionsWithAI, extractDrugsFromImage } from './services/geminiService';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'search' | 'compare' | 'glossary' | 'interactions'>('search');
+  const [activeTab, setActiveTab] = useState<'search' | 'compare' | 'glossary' | 'interactions' | 'tools'>('search');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDrug, setSelectedDrug] = useState<Drug | null>(null);
   const [prescription, setPrescription] = useState<Drug[]>([]);
@@ -59,9 +60,62 @@ export default function App() {
   const [searchFilter, setSearchFilter] = useState<'all' | 'drug' | 'category'>('all');
   const [displayLimit, setDisplayLimit] = useState(50);
   
+  // Renal Clearance & OCR States
+  const [cgAge, setCgAge] = useState<string>('65');
+  const [cgWeight, setCgWeight] = useState<string>('70');
+  const [cgCreatinine, setCgCreatinine] = useState<string>('95'); // in umol/L by default
+  const [cgGender, setCgGender] = useState<'male' | 'female'>('male');
+  const [extractedMolecules, setExtractedMolecules] = useState<string[]>([]);
+  const [isOcrLoading, setIsOcrLoading] = useState(false);
+  const [ocrError, setOcrError] = useState<string | null>(null);
+  
+  const cgClearance = useMemo(() => {
+    const age = parseFloat(cgAge);
+    const weight = parseFloat(cgWeight);
+    const creatinine = parseFloat(cgCreatinine);
+    if (isNaN(age) || isNaN(weight) || isNaN(creatinine) || creatinine <= 0) return null;
+    const multiplier = cgGender === 'male' ? 1.23 : 1.04;
+    return Math.round(((140 - age) * weight * multiplier / creatinine) * 10) / 10;
+  }, [cgAge, cgWeight, cgCreatinine, cgGender]);
+  
   useEffect(() => {
     setIsNative(Capacitor.isNativePlatform());
   }, []);
+
+  // Back button event listener for mobile devices to prevent exiting immediately unless on search view
+  useEffect(() => {
+    if (!isNative) return;
+
+    let backButtonListener: any = null;
+
+    const registerBackButton = async () => {
+      backButtonListener = await CapApp.addListener('backButton', () => {
+        if (isAdminPanelOpen) {
+          setIsAdminPanelOpen(false);
+        } else if (selectedDrug) {
+          setSelectedDrug(null);
+        } else if (showUpdates) {
+          setShowUpdates(false);
+        } else if (showInstallGuide) {
+          setShowInstallGuide(false);
+        } else if (isScanning) {
+          setIsScanning(false);
+        } else if (activeTab !== 'search') {
+          setActiveTab('search');
+        } else {
+          CapApp.exitApp();
+        }
+      });
+    };
+
+    registerBackButton();
+
+    return () => {
+      if (backButtonListener) {
+        backButtonListener.remove();
+      }
+    };
+  }, [isNative, isAdminPanelOpen, selectedDrug, showUpdates, showInstallGuide, isScanning, activeTab]);
 
   useEffect(() => {
     localStorage.setItem('app_favorites', JSON.stringify(favorites));
@@ -391,8 +445,201 @@ export default function App() {
   }, [searchQuery, rulesFuse, activeTab, rules]);
 
   const interactions = useMemo(() => {
-    return analyzeInteractions(prescription, rules);
-  }, [prescription, rules]);
+    const baseInteractions = analyzeInteractions(prescription, rules);
+    
+    if (cgClearance !== null) {
+      const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+      
+      prescription.forEach(drug => {
+        const dName = normalize(drug.name);
+        const dClasses = drug.classes.map(c => normalize(c));
+        
+        if (dName.includes("METFORMINE")) {
+          if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.CI,
+              mechanism: `Clairance rénale sévère (${cgClearance} mL/min). Risque majeur d'acidose lactique grave par accumulation de metformine.`,
+              recommendation: "L'administration de metformine est contre-indiquée en dessous de 30 mL/min de clairance. Arrêter et substituer immédiatement.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          } else if (cgClearance < 45) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale modérée à sévère (ClCr ${cgClearance} mL/min). Risque accru d'acidose lactique par accumulation de metformine.`,
+              recommendation: "Réduire la posologie de metformine de 50%. Ne pas dépasser une dose totale de 1000 mg/jour. Surveiller étroitement la fonction rénale.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          } else if (cgClearance < 60) {
+            baseInteractions.push({
+              severity: Severity.MODERATE,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale légère à modérée (ClCr ${cgClearance} mL/min). Début de baisse de l'épuration rénale de la metformine.`,
+              recommendation: "Adapter la posologie selon le RCP (dose maximale recommandée de 1500 mg/jour). Contrôler la créatininémie au moins une fois par an.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+        
+        if (dName.includes("DABIGATRAN")) {
+          if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.CI,
+              mechanism: `Insuffisance rénale sévère (ClCr ${cgClearance} mL/min). Le dabigatran étant éliminé à 80% par voie rénale, sa clairance effondrée entraîne un surdosage majeur et un risque hémorragique vital.`,
+              recommendation: "Contre-indication absolue du dabigatran. Substituer immédiatement par une autre alternative thérapeutique (HBPM à dose adaptée ou AVK sous contrôle de l'INR).",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          } else if (cgClearance < 50) {
+            baseInteractions.push({
+              severity: Severity.MODERATE,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale modérée (ClCr ${cgClearance} mL/min). Accumulation significative et diminution de l'épuration du dabigatran.`,
+              recommendation: "Réduire impérativement la dose à 110 mg deux fois par jour (au lieu de 150 mg deux fois par jour).",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+
+        if (dName.includes("APIXABAN") || dName.includes("RIVAROXABAN")) {
+          if (cgClearance < 15) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.CI,
+              mechanism: `Insuffisance rénale terminale (ClCr ${cgClearance} mL/min). Bioaccumulation extrêmement élevée d'anticoagulant oral direct (AOD) exposant à des hémorragies sévères.`,
+              recommendation: "Contre-indication formelle des AOD à ce stade. Utiliser une autre méthode anticoagulante et contrôler cliniquement.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          } else if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale sévère (ClCr ${cgClearance} mL/min). Augmentation notable des concentrations plasmatiques de l'anticoagulant oral.`,
+              recommendation: "Réduire obligatoirement la posologie. Pour l'Apixaban: passer à 2.5 mg deux fois par jour (si un autre critère tel que l'âge >= 80 ans ou poids <= 60 kg est présent). Pour le Rivaroxaban: réduire à 15 mg une fois par jour (au lieu de 20 mg).",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+
+        if (dName.includes("COLCHICINE")) {
+          if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.CI,
+              mechanism: `Insuffisance rénale sévère (ClCr ${cgClearance} mL/min). Risque de toxicité systémique cumulative mortelle (neuromyopathie, aplasie médullaire) par surdosage en colchicine.`,
+              recommendation: "Contre-indication relative ou absolue. Si l'administration est indispensable, diminuer drastiquement les posologies (ex: 0.5 mg par jour ou tous les 2 jours) et proscrire absolument toute autre molécule inhibitrice du CYP3A4 ou de la Pgp.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          } else if (cgClearance < 60) {
+            baseInteractions.push({
+              severity: Severity.MODERATE,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale modérée (ClCr ${cgClearance} mL/min). L'élimination rénale de la colchicine est diminuée, augmentant sa demi-vie d'élimination.`,
+              recommendation: "Réduire les doses maximales autorisées (ex: ne pas dépasser 0.5 mg à 1 mg par jour) et espacer les prises. Surveiller l'apparition de diarrhées, signes avant-coureurs de surdosage.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+
+        if (dName.includes("SPIRONOLACTONE")) {
+          if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.CI,
+              mechanism: `Insuffisance rénale sévère (ClCr ${cgClearance} mL/min). Accumulation d'un diurétique épargneur de potassium, entraînant de graves troubles du rythme cardiaque par hyperkaliémie sévère et soudaine.`,
+              recommendation: "Contre-indication formelle. Arrêt complet et dosage d'urgence du potassium sérique (kaliémie).",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+
+        if (dName.includes("LITHIUM")) {
+          if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.CI,
+              mechanism: `Insuffisance rénale sévère (ClCr ${cgClearance} mL/min). Le lithium est exclusivement filtré par les glomérules, menant à une intoxication rapide par surdosage aigu (troubles neurologiques graves, coma).`,
+              recommendation: "Contre-indiqué ou réduction drastique de dosage sous contrôle rigoureux de la lithémie quotidiennement. Substitution recommandée.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          } else if (cgClearance < 60) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale modérée (ClCr ${cgClearance} mL/min). Diminution de l'épuration glomérulaire du lithium augmentant le risque d'intoxication chronique.`,
+              recommendation: "Mesurer la lithémie fréquemment. Ajuster précisément la dose pour maintenir un taux plasmatique efficace mais sûr. Assurer un apport hydrosodé régulier.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+
+        if (dName.includes("ENOXAPARINE")) {
+          if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale sévère (ClCr ${cgClearance} mL/min). Risque élevé d'accumulation de cette héparine de bas poids moléculaire (HBPM) à dose curative, menant à des accidents hémorragiques majeurs.`,
+              recommendation: "Dans le cadre d'un traitement curatif, réduire la dose de 25% ou préférer le relais par une héparine non fractionnée (HNF) monitorée par TCA/héparinémie. Contrôler régulièrement l'activité anti-Xa.",
+              type: 'pharmacocinétique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+
+        if (dClasses.includes("AINS") || dName.includes("ASPIRINE") || dName.includes("IBUPROFENE")) {
+          if (cgClearance < 30) {
+            baseInteractions.push({
+              severity: Severity.HIGH,
+              constraintLevel: ConstraintLevel.CI,
+              mechanism: `Insuffisance rénale sévère (ClCr ${cgClearance} mL/min). L'inhibition des prostaglandines rénales vasodilatatrices par un anti-inflammatoire non stéroïdien (AINS) provoque une vasoconstriction de l'artériole afférente glomérulaire, précipitant une insuffisance rénale aiguë et une rétention hydrosodée.`,
+              recommendation: "Contre-indication formelle. Remplacer impérativement par des antalgiques non néphrotoxiques comme le paracétamol.",
+              type: 'pharmacodynamique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          } else if (cgClearance < 60) {
+            baseInteractions.push({
+              severity: Severity.MODERATE,
+              constraintLevel: ConstraintLevel.ASDEC,
+              mechanism: `Insuffisance rénale modérée (ClCr ${cgClearance} mL/min). Risque élevé de néphrotoxicité aiguë et de majoration d'une hypertension ou d'insuffisance cardiaque.`,
+              recommendation: "Éviter l'utilisation prolongée d'AINS. Si indispensable, restreindre la durée au strict minimum et surveiller étroitement la créatininémie et la kaliémie.",
+              type: 'pharmacodynamique',
+              involvedDrugs: [drug.name],
+              cypName: 'Clairance Rénale'
+            } as any);
+          }
+        }
+      });
+    }
+
+    return baseInteractions;
+  }, [prescription, rules, cgClearance]);
 
   const activeRedundancies = useMemo(() => {
     const classGroups: Record<string, string[]> = {};
@@ -573,6 +820,31 @@ export default function App() {
     window.print();
   };
 
+  const handleImageUpload = (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setIsOcrLoading(true);
+    setOcrError(null);
+    setExtractedMolecules([]);
+    
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      try {
+        const base64 = reader.result as string;
+        const availableDrugNames = drugs.map(d => d.name);
+        const extracted = await extractDrugsFromImage(base64, availableDrugNames);
+        setExtractedMolecules(extracted || []);
+      } catch (err: any) {
+        setOcrError("Impossible d'extraire les molécules. Assurez-vous que l'image contient du texte lisible.");
+        console.error("OCR error in upload:", err);
+      } finally {
+        setIsOcrLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const getSourceIcon = (interaction: InteractionResult) => {
     if (interaction.constraintLevel) {
       return <BookOpen className="w-3 h-3 text-blue-500" />;
@@ -687,7 +959,7 @@ export default function App() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.08),transparent_70%)] pointer-events-none" />
                 <div className="relative z-10 max-w-xl mx-auto">
                   <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-slate-900 leading-tight">Expertise <span className="text-blue-600">Pharmaceutique</span></h2>
-                  <p className="text-slate-500 text-sm sm:text-base mb-8 font-medium">Référentiel certifié ANSM & HUG • <span className="text-blue-600 font-bold">1220</span> molécules • <span className="text-indigo-600 font-bold">1220</span> règles d'interaction</p>
+                  <p className="text-slate-500 text-sm sm:text-base mb-8 font-medium">Référentiel certifié ANSM & HUG</p>
                   
                   <div className="relative group mx-auto">
                     <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-indigo-600/10 rounded-[2rem] blur-xl opacity-0 group-focus-within:opacity-100 transition duration-500"></div>
@@ -1937,7 +2209,7 @@ export default function App() {
                 </div>
               </div>
             </motion.div>
-          ) : (
+          ) : activeTab === 'glossary' ? (
             <motion.div 
               key="glossary"
               initial={{ opacity: 0 }}
@@ -1991,6 +2263,160 @@ export default function App() {
                     </h4>
                     <p className="text-[11px] text-slate-500 leading-relaxed font-medium">Référentiel suisse de pharmacogénomique sur les enzymes CYP450.</p>
                   </div>
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div 
+              key="tools"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              className="space-y-8 animate-in fade-in duration-300"
+            >
+              {/* Header Title */}
+              <div className="bg-slate-50/60 backdrop-blur-md rounded-[2.5rem] p-6 sm:p-8 text-center relative overflow-hidden border border-slate-200/50 shadow-sm">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(99,102,241,0.08),transparent_70%)] pointer-events-none" />
+                <div className="relative z-10 max-w-xl mx-auto">
+                  <span className="bg-indigo-50 text-indigo-600 text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-indigo-100">Outils d'Aide à la Décision</span>
+                  <h2 className="text-3xl font-bold mt-3 text-slate-900 leading-tight">Clairance <span className="text-indigo-600">Rénale</span></h2>
+                  <p className="text-slate-500 text-xs mt-2 font-medium">Calculateur Cockcroft-Gault pour évaluer la fonction rénale et adapter les posologies</p>
+                </div>
+              </div>
+
+              <div className="max-w-2xl mx-auto pb-12">
+                {/* Renal Clearance Card */}
+                <div className="bg-white/70 backdrop-blur-md p-6 sm:p-8 rounded-[2rem] border border-slate-200/40 shadow-sm space-y-6">
+                  <div className="flex items-center gap-3 border-b border-slate-50 pb-4">
+                    <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                      <Activity className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-slate-900">Calculateur Cockcroft-Gault</h3>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Évaluation de la Fonction Rénale</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[9px] uppercase font-black tracking-widest text-slate-400 mb-1.5">Âge (années)</label>
+                      <input 
+                        type="number"
+                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all"
+                        value={cgAge}
+                        onChange={(e) => setCgAge(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-black tracking-widest text-slate-400 mb-1.5">Poids (kg)</label>
+                      <input 
+                        type="number"
+                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all"
+                        value={cgWeight}
+                        onChange={(e) => setCgWeight(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[9px] uppercase font-black tracking-widest text-slate-400 mb-1.5">Créatinine (µmol/L)</label>
+                      <input 
+                        type="number"
+                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all"
+                        value={cgCreatinine}
+                        onChange={(e) => setCgCreatinine(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-black tracking-widest text-slate-400 mb-1.5">Genre</label>
+                      <div className="flex bg-slate-100 rounded-xl p-0.5">
+                        <button 
+                          onClick={() => setCgGender('male')}
+                          className={`flex-1 py-2 text-[10px] font-black uppercase rounded-lg transition-colors ${cgGender === 'male' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}`}
+                        >
+                          Homme
+                        </button>
+                        <button 
+                          onClick={() => setCgGender('female')}
+                          className={`flex-1 py-2 text-[10px] font-black uppercase rounded-lg transition-colors ${cgGender === 'female' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500'}`}
+                        >
+                          Femme
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Result Panel */}
+                  {cgClearance !== null && (
+                    <div className="p-5 rounded-2xl bg-indigo-50/50 border border-indigo-100/50 text-center space-y-2">
+                      <p className="text-[10px] font-black text-indigo-500 uppercase tracking-widest">Clairance Estimée (ClCr)</p>
+                      <div className="text-3xl font-black text-indigo-900">
+                        {cgClearance} <span className="text-sm font-bold text-indigo-500">mL/min</span>
+                      </div>
+                      
+                      {(() => {
+                        let stage = "Normal";
+                        let color = "bg-green-100 text-green-800 border-green-200";
+                        let warning = "Fonction rénale excellente.";
+                        
+                        if (cgClearance < 15) {
+                          stage = "Insuffisance Rénale Terminale (Stade 5)";
+                          color = "bg-red-200 text-red-900 border-red-300";
+                          warning = "Contre-indications cliniques maximales d'élimination rénale.";
+                        } else if (cgClearance < 30) {
+                          stage = "Insuffisance Rénale Sévère (Stade 4)";
+                          color = "bg-red-100 text-red-800 border-red-250 animate-pulse";
+                          warning = "Surveillance médicale stricte. Réduire les doses de la quasi-totalité des molécules épurées par le rein.";
+                        } else if (cgClearance < 60) {
+                          stage = "Insuffisance Rénale Modérée (Stade 3)";
+                          color = "bg-orange-100 text-orange-850 border-orange-200";
+                          warning = "Ajustement ou précaution d'emploi pour de nombreuses molécules.";
+                        } else if (cgClearance < 90) {
+                          stage = "Insuffisance Rénale Légère (Stade 2)";
+                          color = "bg-blue-100 text-blue-800 border-blue-150";
+                          warning = "Fonction rénale modérément préservée.";
+                        }
+                        
+                        return (
+                          <div className="space-y-2">
+                            <span className={`inline-block px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border ${color}`}>
+                              {stage}
+                            </span>
+                            <p className="text-[11px] text-slate-500 font-medium leading-relaxed max-w-xs mx-auto">
+                              {warning}
+                            </p>
+                          </div>
+                        );
+                      })()}
+
+                      {/* Prescribed Drug Renal Risks Warnings */}
+                      {(() => {
+                        const renalRiskDrugs = ['apixaban', 'dabigatran', 'colchicine', 'metformine', 'allopurinol', 'spironolactone', 'enoxaparine'];
+                        const activePrescriptionRenalRisks = prescription.filter(d => 
+                          renalRiskDrugs.some(r => d.name.toLowerCase().includes(r))
+                        );
+                        
+                        if (activePrescriptionRenalRisks.length > 0 && cgClearance < 60) {
+                          return (
+                            <div className="mt-4 p-3 bg-red-50 text-red-700 rounded-xl border border-red-100 text-left flex items-start gap-2.5">
+                              <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                              <div>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-red-800">Alerte Clinique Rénale</p>
+                                <p className="text-[11px] text-red-955 bg-red-100/30 p-1.5 rounded-lg font-bold mt-1 leading-normal">
+                                  Risque rénal avec molécule(s) de l'ordonnance : {activePrescriptionRenalRisks.map(d => d.name).join(', ')}.
+                                </p>
+                                <p className="text-[9.5px] text-red-700/80 font-medium mt-1 leading-snug">
+                                  La clairance calculée étant &lt; 60 mL/min, ces molécules nécessitent une adaptation posologique immédiate selon le RCP.
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()}
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -2161,6 +2587,13 @@ export default function App() {
             <span className="text-[9px] font-black uppercase tracking-tighter">Aide</span>
           </button>
           <div className="w-px h-8 bg-slate-200 mx-1"></div>
+          <button 
+            onClick={() => setActiveTab('tools')}
+            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'tools' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400'}`}
+          >
+            <Settings className={`w-5 h-5 mb-1 ${activeTab === 'tools' ? 'text-indigo-600' : ''}`} />
+            <span className="text-[9px] font-black uppercase tracking-tighter">Outils</span>
+          </button>
         </nav>
       </div>
     </div>

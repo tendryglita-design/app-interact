@@ -1,5 +1,5 @@
 import { collection, getDocs, doc, setDoc, query, limit, getDocsFromCache, writeBatch } from 'firebase/firestore';
-import { db, isBrowserOnline } from '../lib/firebase';
+import { db, isBrowserOnline, auth } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrorHandler';
 import { MOCK_DRUGS } from '../data/mockDrugs';
 import { ANSM_RULES } from '../data/ansmRules';
@@ -62,13 +62,25 @@ export const fetchRules = async () => {
 export const seedDatabase = async (force = false) => {
   try {
     const drugsRef = collection(db, 'drugs');
+    const isUserAdmin = auth.currentUser?.email ? ['tendryglita@gmail.com'].includes(auth.currentUser.email) : false;
     
     if (!force) {
       const existingDrugs = await getDocs(collection(db, 'drugs'));
       if (!existingDrugs.empty && existingDrugs.size >= MOCK_DRUGS.length) {
         return true;
       }
+      
+      // If we need to seed but are not an admin, skip writing to avoid permission crash
+      if (!isUserAdmin) {
+        console.log("Seeding skipped: cloud database is empty or outdated, but current user is not an administrator. Falling back to local data.");
+        return true;
+      }
       console.log(`Cloud data outdated (${existingDrugs.size} vs ${MOCK_DRUGS.length}). Re-seeding...`);
+    } else {
+      if (!isUserAdmin) {
+        console.warn("Seeding aborted: force-seeding is restricted to administrators.");
+        return false;
+      }
     }
     
     console.log(`Starting batched seeding process (Drugs: ${MOCK_DRUGS.length}, Rules: ${ANSM_RULES.length})...`);

@@ -10162,6 +10162,46 @@ export const ANSM_RULES: SpecificRule[] = [
     type: 'pharmacocinétique'
   },
   {
+    targetA: 'PAXLOVID',
+    targetB: 'COLCHICINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition puissante et simultanée du CYP3A4 et de la P-glycoprotéine par le ritonavir (Paxlovid). Risque de surdosage aigu de colchicine potentiellement mortel.',
+    recommendation: 'Contre-indication absolue. Suspendre la prise de colchicine pendant et jusqu\'à 3 jours après la fin du traitement par Paxlovid.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PAXLOVID',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition majeure du métabolisme de la simvastatine par le ritonavir, entraînant une augmentation dramatique des taux plasmatiques et un risque majeur de rhabdomyolyse sévère avec insuffisance rénale aiguë.',
+    recommendation: 'Contre-indication absolue. Arrêter la simvastatine pendant toute la durée du traitement par Paxlovid.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'PAXLOVID',
+    targetB: 'AMIODARONE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition du métabolisme hépatique de l\'amiodarone par le ritonavir. Risque de surdosage avec troubles de la conduction cardiaque et torsades de pointes mortelles.',
+    recommendation: 'Contre-indication absolue. Envisager un traitement antiviral alternatif.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SILDENAFIL',
+    targetB: 'DERIVES NITRES',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration majeure de l\'effet vasodilatateur des dérivés nitrés par inhibition du métabolisme du GMPc, pouvant entraîner une hypotension artérielle systémique sévère, brutale et potentiellement fatale.',
+    recommendation: 'Contre-indication absolue. Ne jamais co-administrer de sildénafil chez un patient traité par dérivés nitrés (ex: nitroglycérine, isosorbide, nicorandil).',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SPIRONOLACTONE',
+    targetB: 'IEC',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Effet additif d\'épargne du potassium rénal. Risque accru d\'hyperkaliémie potentiellement mortelle, en particulier chez l\'insuffisant rénal ou le sujet âgé.',
+    recommendation: 'Association déconseillée sauf si stricte nécessité. Surveillance biologique stricte de la kaliémie et de la créatininémie.',
+    type: 'pharmacodynamique'
+  },
+  {
     targetA: 'LEGACY CLINICAL ENGINE',
     targetB: '1300+ RULES',
     level: ConstraintLevel.CI,

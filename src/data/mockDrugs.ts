@@ -1377,4 +1377,12 @@ export const MOCK_DRUGS: Drug[] = [
   { id: 'fentanyl', name: 'Fentanyl', classes: ['ANALGÉSIQUES OPIOÏDES', 'MÉDICAMENTS SÉDATIFS'], interactions: [{ cypName: CytoType.CYP3A4_5, role: Role.SUBSTRATE, strength: Strength.MAJOR }] },
   { id: 'bedaquiline', name: 'Bédaquiline', classes: ['ANTITUBERCULEUX'], interactions: [{ cypName: CytoType.CYP3A4_5, role: Role.SUBSTRATE, strength: Strength.MAJOR }] },
   { id: 'fezolinetant', name: 'Fezolinetant', classes: ['TRAITEMENTS DE LA MÉNOPAUSE'], interactions: [{ cypName: CytoType.CYP1A2, role: Role.SUBSTRATE, strength: Strength.MAJOR }] },
+  { id: 'empagliflozine', name: 'Empagliflozine', classes: ['ANTIDIABÉTIQUES', 'INHIBITEURS DE SGLT2', 'GLIFLOZINES', 'MÉDICAMENTS HYPOTENSEURS'], interactions: [] },
+  { id: 'dapagliflozine', name: 'Dapagliflozine', classes: ['ANTIDIABÉTIQUES', 'INHIBITEURS DE SGLT2', 'GLIFLOZINES', 'MÉDICAMENTS HYPOTENSEURS'], interactions: [] },
+  { id: 'liraglutide', name: 'Liraglutide', classes: ['ANTIDIABÉTIQUES', 'AGONISTES DU RÉCEPTEUR AU GLP-1', 'ANALOGUES DU GLP-1'], interactions: [] },
+  { id: 'bictegravir', name: 'Bictégravir', classes: ['ANTIVIRAUX', 'INHIBITEURS DE L\'INTÉGRASE'], interactions: [{ cypName: CytoType.CYP3A4_5, role: Role.SUBSTRATE, strength: Strength.MAJOR }] },
+  { id: 'regorafenib', name: 'Régorafénib', classes: ['ONCOLOGIE', 'INHIBITEURS DE TYROSINE KINASE'], interactions: [{ cypName: CytoType.CYP3A4_5, role: Role.SUBSTRATE, strength: Strength.MAJOR }] },
+  { id: 'ezetimibe', name: 'Ézétimibe', classes: ['HYPOLIPÉMIANTS', 'INHIBITEURS DE L\'ABSORPTION DU CHOLESTÉROL'], interactions: [] },
+  { id: 'allopurinol', name: 'Allopurinol', classes: ['HYPOURICÉMIANTS', 'INHIBITEURS DE LA XANTHINE OXYDASE'], interactions: [] },
+  { id: 'levothyroxine', name: 'Lévothyroxine', classes: ['HORMONES THYROÏDIENNES'], interactions: [] },
 ];

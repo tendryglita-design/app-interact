@@ -114,3 +114,46 @@ export async function analyzeInteractionsWithAI(drugs: Drug[]): Promise<Interact
     return [];
   }
 }
+
+/**
+ * Uses Gemini AI to scan / extract drug names from a photograph of a prescription or drug box.
+ */
+export async function extractDrugsFromImage(base64Image: string, availableDrugs: string[]): Promise<string[]> {
+  try {
+    const ai = getAI();
+    const cleanBase64 = base64Image.split(',')[1] || base64Image;
+    const part = {
+      inlineData: {
+        data: cleanBase64,
+        mimeType: "image/jpeg"
+      }
+    };
+    
+    const response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: [
+        part,
+        `Vous êtes un pharmacien expert. Analysez l'image fournie (médicament, ordonnance, boîte, etc.).
+        Extrayez TOUTES les molécules thérapeutiques actives (DCI) visibles.
+        Faites correspondre les éléments trouvés avec la liste de référence suivante si possible, sinon listez-les proprement :
+        ${availableDrugs.join(", ")}
+        
+        Retournez UNIQUEMENT un tableau JSON de chaînes de caractères (ex: ["Aspirine", "Apixaban"]). Ne mettez aucune explication autour.`
+      ],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING }
+        }
+      }
+    });
+    
+    const text = response.text;
+    return text ? JSON.parse(text) : [];
+  } catch (error: any) {
+    console.error("AI image OCR error:", error);
+    return [];
+  }
+}
+
