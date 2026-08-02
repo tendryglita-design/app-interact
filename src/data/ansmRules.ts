@@ -10202,6 +10202,182 @@ export const ANSM_RULES: SpecificRule[] = [
     type: 'pharmacodynamique'
   },
   {
+    targetA: 'METHOTREXATE',
+    targetB: 'IBUPROFENE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Réduction de la sécrétion tubulaire rénale du méthotrexate par les anti-inflammatoires non stéroïdiens (AINS) et majoration du risque de toxicité hématologique sévère ou fatale.',
+    recommendation: 'Association déconseillée. Si l\'association est jugée nécessaire, effectuer une surveillance biologique hebdomadaire de la NFS et de la fonction rénale.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'METHOTREXATE',
+    targetB: 'OMEPRAZOLE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Diminution de l\'élimination rénale du méthotrexate par inhibition compétitive des transporteurs d\'efflux (OAT3/BCRP) par les inhibiteurs de la pompe à protons.',
+    recommendation: 'Précaution d\'emploi. Surveiller régulièrement les concentrations plasmatiques de méthotrexate (surtout lors de traitements à forte dose) et interrompre temporairement l\'IPP si nécessaire.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'FLUOXETINE',
+    targetB: 'APIXABAN',
+    level: ConstraintLevel.APEC,
+    mechanism: 'Majoration du risque hémorragique par synergie pharmacodynamique (effet antiagrégant des inhibiteurs sélectifs de la recapture de la sérotonine).',
+    recommendation: 'À prendre en compte. Surveiller attentivement l\'apparition de tout signe de saignement cutanéo-muqueux (épistaxis, hématomes) ou digestif.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'PAROXETINE',
+    targetB: 'RIVAROXABAN',
+    level: ConstraintLevel.APEC,
+    mechanism: 'Effet additif sur le risque hémorragique lié à l\'inhibition de la capture de sérotonine plaquettaire combinée à l\'effet anticoagulant de l\'inhibiteur du facteur Xa.',
+    recommendation: 'À prendre en compte. Éduquer le patient à la reconnaissance des signes de saignement et monitorer l\'hémogramme périodiquement.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SILDENAFIL',
+    targetB: 'ALFUZOSINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Effets hypotenseurs additifs pouvant provoquer une hypotension orthostatique symptomatique (sensations de vertige, lipothymies) en début d\'association.',
+    recommendation: 'Précaution d\'emploi. Instaurer le traitement par sildénafil à la dose minimale de 25 mg chez les patients déjà stabilisés sous traitement par alpha-bloquant.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'AMIODARONE',
+    targetB: 'DIGOXINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation de la digoxinémie par diminution de l\'excrétion rénale de la digoxine de l\'ordre de 50%, consécutive à l\'inhibition de la P-glycoprotéine (P-gp) par l\'amiodarone.',
+    recommendation: 'Précaution d\'emploi. Réduire de moitié la dose de digoxine, surveiller cliniquement le patient et doser la digoxinémie à intervalles réguliers.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SILDENAFIL',
+    targetB: 'TRINITRINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque d\'hypotension artérielle sévère, brutale et potentiellement fatale par effet synergique vasodilatateur (voie monoxyde d\'azote / GMPc).',
+    recommendation: 'Contre-indication absolue. Ne jamais associer un inhibiteur de la PDE5 à des dérivés nitrés, sous quelque forme que ce soit.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'CLARITHROMYCINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations plasmatiques de colchicine par inhibition puissante du CYP3A4 et de la P-gp, entraînant des effets indésirables graves et potentiellement mortels (toxicité neuromusculaire, agranulocytose, rhabdomyolyse).',
+    recommendation: 'Contre-indication absolue. L\'association d\'un macrolide inhibiteur puissant du CYP3A4 avec la colchicine est strictement proscrite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'COLCHICINE',
+    targetB: 'ERYTHROMYCINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration des effets toxiques de la colchicine par inhibition de son métabolisme hépatique et de son transport intestinal/rénal (CYP3A4 et P-gp).',
+    recommendation: 'Contre-indication absolue. Préférer un autre antibiotique non inhibiteur de la P-gp et du CYP3A4.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SPIRONOLACTONE',
+    targetB: 'POTASSIUM',
+    level: ConstraintLevel.CI,
+    mechanism: 'Risque d\'hyperkaliémie sévère et potentiellement mortelle par sommation des effets d\'épargne et d\'apport potassiques, particulièrement en cas d\'insuffisance rénale.',
+    recommendation: 'Contre-indication absolue. Sauf en cas d\'hypokaliémie documentée et sous stricte surveillance biologique de la kaliémie.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'SIMVASTATINE',
+    targetB: 'CLARITHROMYCINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition puissante et sélective du CYP3A4 par la clarithromycine, provoquant une augmentation massive de l\'exposition systémique à la simvastatine, augmentant dramatiquement le risque de rhabdomyolyse sévère.',
+    recommendation: 'Contre-indication absolue. Suspendre le traitement par simvastatine pendant toute la durée du traitement antibiotique.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'SIMVASTATINE',
+    targetB: 'ERYTHROMYCINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition du métabolisme de la simvastatine via le cytochrome CYP3A4 par l\'érythromycine, entraînant un risque majeur de toxicité musculaire dose-dépendante (myalgies, rhabdomyolyse).',
+    recommendation: 'Contre-indication absolue. L\'association est contre-indiquée, substituer par un autre antibiotique ou interrompre temporairement la statine.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'LITHIUM',
+    targetB: 'IBUPROFENE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Diminution de l\'excrétion rénale du lithium par inhibition de la synthèse des prostaglandines rénales par l\'ibuprofène, provoquant une augmentation de la lithémie pouvant atteindre des seuils toxiques.',
+    recommendation: 'Association déconseillée. Si l\'association s\'avère indispensable, surveiller étroitement la lithémie et adapter la posologie du lithium.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CLOPIDOGREL',
+    targetB: 'OMEPRAZOLE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Inhibition modérée à puissante du CYP2C19 par l\'oméprazole, bloquant la transformation métabolique du clopidogrel en son métabolite actif et diminuant son efficacité antiagrégante plaquettaire.',
+    recommendation: 'Association déconseillée. Privilégier un autre inhibiteur de la pompe à protons comme le pantoprazole ou le rabéprazole.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'CLOPIDOGREL',
+    targetB: 'ESOMEPRAZOLE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Inhibition du CYP2C19 hépatique par l\'ésoméprazole, empêchant l\'activation métabolique du clopidogrel et augmentant le risque d\'événements cardiovasculaires thrombotiques majeurs.',
+    recommendation: 'Association déconseillée. Choisir un IPP ayant moins d\'impact sur le CYP2C19.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'TADALAFIL',
+    targetB: 'TRINITRINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration majeure de l\'effet hypotenseur par effet synergique sur la voie monoxyde d\'azote / GMPc, pouvant provoquer un collapsus cardiovasculaire mortel.',
+    recommendation: 'Contre-indication absolue. L\'association d\'un dérivé nitré avec le tadalafil est strictement contre-indiquée.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'KETOCONAZOLE',
+    targetB: 'COLCHICINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Augmentation majeure des concentrations plasmatiques de colchicine par inhibition puissante du CYP3A4 et de la P-glycoprotéine (P-gp), avec survenue d\'effets indésirables gravissimes ou fataux.',
+    recommendation: 'Contre-indication absolue. L\'association d\'un antifongique azolé puissant avec la colchicine est proscrite.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'ITRACONAZOLE',
+    targetB: 'SIMVASTATINE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Inhibition massive du métabolisme de la simvastatine par l\'itraconazole via le CYP3A4, augmentant le risque de myopathie sévère et de rhabdomyolyse.',
+    recommendation: 'Contre-indication absolue. Arrêter la simvastatine pendant la durée du traitement par itraconazole.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'WARFARINE',
+    targetB: 'IBUPROFENE',
+    level: ConstraintLevel.ASDEC,
+    mechanism: 'Majoration du risque hémorragique par effet additif pharmacodynamique (altération de l\'hémostase par inhibition réversible des fonctions plaquettaires par l\'AINS) et agression de la muqueuse gastro-duodénale.',
+    recommendation: 'Association déconseillée. Si elle s\'avère incontournable, renforcer la surveillance de la clinique (saignements) et de la biologie (INR régulièrement).',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'FLUCONAZOLE',
+    targetB: 'WARFARINE',
+    level: ConstraintLevel.PE,
+    mechanism: 'Augmentation de l\'exposition systémique à la warfarine par inhibition de son métabolisme hépatique stéréosélectif via le CYP2C9, augmentant significativement le risque hémorragique.',
+    recommendation: 'Précaution d\'emploi. Contrôler plus fréquemment l\'INR. Adapter la posologie de l\'AVK pendant le traitement antifongique et après son arrêt.',
+    type: 'pharmacocinétique'
+  },
+  {
+    targetA: 'HYDROXYZINE',
+    targetB: 'AMIODARONE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Majoration du risque de torsades de pointes et de mort subite par effet additif pharmacodynamique d\'allongement de l\'espace QT cardiaque.',
+    recommendation: 'Contre-indication absolue. L\'association de ces deux molécules est formellement proscrite.',
+    type: 'pharmacodynamique'
+  },
+  {
+    targetA: 'DOMPERIDONE',
+    targetB: 'AMIODARONE',
+    level: ConstraintLevel.CI,
+    mechanism: 'Sommation des effets pro-arythmiques de prolongation de la repolarisation cardiaque (allongement de l\'intervalle QT) favorisant la survenue de torsades de pointes.',
+    recommendation: 'Contre-indication absolue. Ne jamais co-prescrire ces deux médicaments.',
+    type: 'pharmacodynamique'
+  },
+  {
     targetA: 'LEGACY CLINICAL ENGINE',
     targetB: '1300+ RULES',
     level: ConstraintLevel.CI,

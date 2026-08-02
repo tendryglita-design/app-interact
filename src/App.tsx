@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
-import { Search, Info, AlertTriangle, AlertOctagon, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown, Printer, Settings } from 'lucide-react';
+import { Search, Info, AlertTriangle, AlertOctagon, ShieldCheck, Zap, Activity, ChevronRight, X, FlaskConical, Plus, Trash2, BookOpen, Database, RefreshCw, Sparkles, User as UserIcon, LogOut, Check, Download, Share2, Copy, Bell, History, ArrowUpRight, Microscope, Smartphone, Star, Camera, FileText, Pill, LayoutGrid, FileDown, Printer, Settings, ArrowDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -14,7 +14,7 @@ import { testFirestoreConnection, auth } from './lib/firebase';
 import { analyzeInteractionsWithAI, extractDrugsFromImage } from './services/geminiService';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'search' | 'compare' | 'glossary' | 'interactions' | 'tools'>('search');
+  const [activeTab, setActiveTab] = useState<'search' | 'glossary' | 'interactions' | 'tools'>('search');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDrug, setSelectedDrug] = useState<Drug | null>(null);
   const [prescription, setPrescription] = useState<Drug[]>([]);
@@ -68,6 +68,10 @@ export default function App() {
   const [extractedMolecules, setExtractedMolecules] = useState<string[]>([]);
   const [isOcrLoading, setIsOcrLoading] = useState(false);
   const [ocrError, setOcrError] = useState<string | null>(null);
+  
+  // Feedback Toast & Highlight states for adding molecules
+  const [addedToast, setAddedToast] = useState<{ name: string; id: string; action: 'added' | 'already' } | null>(null);
+  const [highlightPrescription, setHighlightPrescription] = useState(false);
   
   const cgClearance = useMemo(() => {
     const age = parseFloat(cgAge);
@@ -877,9 +881,36 @@ export default function App() {
     );
   };
 
+  const scrollToPrescription = (closeSearchAndDrug = false) => {
+    if (closeSearchAndDrug) {
+      setSelectedDrug(null);
+      setSearchQuery('');
+    }
+    setTimeout(() => {
+      const el = document.getElementById('ordonnance-active');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
+  };
+
   const addToPrescription = (drug: Drug) => {
-    if (!prescription.find(d => d.id === drug.id)) {
-      setPrescription([...prescription, drug]);
+    const isAlreadyIn = prescription.some(d => d.id === drug.id || d.name.toLowerCase().trim() === drug.name.toLowerCase().trim());
+    if (!isAlreadyIn) {
+      setPrescription(prev => [...prev, drug]);
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try { navigator.vibrate([30, 40, 30]); } catch (e) {}
+      }
+      setAddedToast({ name: drug.name, id: drug.id, action: 'added' });
+      setHighlightPrescription(true);
+      setTimeout(() => setHighlightPrescription(false), 1500);
+      setTimeout(() => setAddedToast(null), 3500);
+    } else {
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try { navigator.vibrate(20); } catch (e) {}
+      }
+      setAddedToast({ name: drug.name, id: drug.id, action: 'already' });
+      setTimeout(() => setAddedToast(null), 2500);
     }
   };
 
@@ -889,6 +920,57 @@ export default function App() {
 
   return (
     <div className="h-full flex flex-col bg-transparent font-sans text-slate-800 transition-colors duration-300 relative overflow-hidden">
+      {/* Toast Notification for Adding Molecule */}
+      <AnimatePresence>
+        {addedToast && (
+          <motion.div 
+            initial={{ opacity: 0, y: -30, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.9 }}
+            className="fixed top-5 left-1/2 -translate-x-1/2 z-[100] max-w-sm w-[90%] bg-slate-900/95 text-white backdrop-blur-xl px-4 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-3 pointer-events-auto"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
+                addedToast.action === 'added' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+              }`}>
+                {addedToast.action === 'added' ? <Check className="w-4 h-4 stroke-[3]" /> : <Info className="w-4 h-4" />}
+              </div>
+              <div className="min-w-0">
+                <p className="font-black text-white text-xs truncate flex items-center gap-1.5">
+                  <span>{addedToast.name}</span>
+                  <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider ${
+                    addedToast.action === 'added' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+                  }`}>
+                    {addedToast.action === 'added' ? 'Ajoutée' : 'Déjà présente'}
+                  </span>
+                </p>
+                <p className="text-[10px] text-slate-300 font-medium truncate">
+                  {addedToast.action === 'added' ? 'Ajoutée à votre ordonnance active' : 'Molécule déjà dans votre ordonnance'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={() => {
+                  setAddedToast(null);
+                  scrollToPrescription(false);
+                }}
+                className="bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-black px-2.5 py-1.5 rounded-xl transition-all shadow-sm shrink-0 flex items-center gap-1 active:scale-95"
+                title="Accéder à l'ordonnance active"
+              >
+                <span>Voir</span>
+                <ArrowDown className="w-3 h-3" />
+              </button>
+              <button 
+                onClick={() => setAddedToast(null)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Dynamic Background Elements */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <motion.div 
@@ -944,7 +1026,7 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 scroll-container">
-        <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-32">
+        <main className="max-w-5xl mx-auto p-4 sm:p-6 pb-40 sm:pb-44">
         <AnimatePresence mode="wait">
           {activeTab === 'search' ? (
             <motion.div 
@@ -954,12 +1036,12 @@ export default function App() {
               exit={{ opacity: 0 }}
               className="space-y-6"
             >
-              {/* Search Section First */}
-              <section className="bg-slate-50/60 backdrop-blur-md rounded-[2.5rem] p-6 sm:p-8 text-center relative overflow-hidden border border-slate-200/50 shadow-sm transition-all">
+              {/* TOP SECTION: Search & Molecule Lookup */}
+              <section className="bg-slate-50/70 backdrop-blur-md rounded-[2.5rem] p-6 sm:p-8 text-center relative overflow-hidden border border-slate-200/60 shadow-sm transition-all">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.08),transparent_70%)] pointer-events-none" />
                 <div className="relative z-10 max-w-xl mx-auto">
-                  <h2 className="text-3xl sm:text-4xl font-bold mb-4 tracking-tight text-slate-900 leading-tight">Expertise <span className="text-blue-600">Pharmaceutique</span></h2>
-                  <p className="text-slate-500 text-sm sm:text-base mb-8 font-medium">Référentiel certifié ANSM & HUG</p>
+                  <h2 className="text-2xl sm:text-3xl font-bold mb-2 tracking-tight text-slate-900 leading-tight">Recherche & <span className="text-blue-600">Consultation</span></h2>
+                  <p className="text-slate-500 text-xs sm:text-sm mb-6 font-medium">Référentiel certifié ANSM & HUG</p>
                   
                   <div className="relative group mx-auto">
                     <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-indigo-600/10 rounded-[2rem] blur-xl opacity-0 group-focus-within:opacity-100 transition duration-500"></div>
@@ -967,18 +1049,27 @@ export default function App() {
                       <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 transition-colors group-focus-within:text-blue-600" />
                       <input 
                         type="text"
-                        placeholder="Rechercher une molécule..."
-                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-[1.5rem] py-4 pl-14 pr-6 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-base font-bold shadow-sm"
+                        placeholder="Rechercher une molécule ou classe..."
+                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-[1.5rem] py-3.5 pl-14 pr-12 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-sm sm:text-base font-bold shadow-sm"
                         value={searchQuery}
                         onChange={(e) => {
                           setSearchQuery(e.target.value);
                           if (selectedDrug) setSelectedDrug(null);
                         }}
                       />
+                      {searchQuery && (
+                        <button 
+                          onClick={() => setSearchQuery('')}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-full transition-all"
+                          title="Effacer la recherche"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Suggestions Rapid Access - JUST BELOW SEARCH */}
+                  {/* Suggestions Rapid Access */}
                   {!searchQuery && !selectedDrug && (
                     <div className="mt-4 flex flex-wrap justify-center gap-2">
                        <span className="w-full text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Accès Rapide</span>
@@ -986,7 +1077,7 @@ export default function App() {
                          <button 
                           key={drug.id}
                           onClick={() => setSelectedDrug(drug)}
-                          className="bg-[#f1f5f9] hover:bg-blue-50 text-slate-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-tight border border-slate-200/80 transition-all active:scale-95"
+                          className="bg-[#f1f5f9] hover:bg-blue-50 text-slate-600 px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-tight border border-slate-200/80 transition-all active:scale-95"
                          >
                            {drug.name}
                          </button>
@@ -996,204 +1087,213 @@ export default function App() {
                 </div>
               </section>
 
-              {/* Patient & Insights Highlighting - Moved Below Search */}
-              {!searchQuery && !selectedDrug && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white/70 backdrop-blur-md p-6 rounded-3xl border border-white/50 flex items-center gap-4 group cursor-pointer hover:border-blue-200 transition-all shadow-sm" onClick={() => setActiveTab('compare')}>
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-lg group-hover:scale-110 transition-transform">
-                      {prescription.length}
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black">Prescription active</h3>
-                      <p className="text-slate-400 text-[10px] font-medium uppercase tracking-tight">Cliquer pour voir le détail</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {searchQuery && !selectedDrug ? (
+              {/* SEARCH RESULTS (Directly below Search Input) */}
+              {searchQuery && !selectedDrug && (
                 <div className="grid gap-6" id="search-results">
                   <div className="space-y-4">
-      {/* Search Header */}
-      <motion.div 
-        initial={{ opacity: 0, x: -10 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2 mb-4"
-      >
-        <div className="flex items-center gap-2">
-           <Database className="w-4 h-4 text-slate-400" />
-           <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Résultats de recherche</h4>
-        </div>
-      </motion.div>
-
-      {filteredDrugs.length > 0 ? (
-        <motion.div 
-          initial="hidden"
-          animate="visible"
-          variants={{
-            visible: { transition: { staggerChildren: 0.05 } }
-          }}
-          className="space-y-6"
-        >
-          {(() => {
-            const groups: Map<string, any[]> = new Map();
-            const categoriesMatched = new Set<string>();
-
-            const queryNormalized = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-
-            // First, identify all unique classes from the search results
-            filteredDrugs.forEach(item => {
-              if (item.entityType === 'category') {
-                categoriesMatched.add(item.name);
-                if (!groups.has(item.name)) groups.set(item.name, []);
-              } else {
-                // Find a class that matches the query, otherwise use the first class
-                let groupLabel = item.classes.find(c => 
-                  c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().includes(queryNormalized)
-                ) || item.classes[0] || 'Autres Molécules';
-                
-                if (!groups.has(groupLabel)) groups.set(groupLabel, []);
-                groups.get(groupLabel)!.push(item);
-              }
-            });
-
-            return Array.from(groups.entries()).map(([className, molecules]) => (
-              <div key={className} className="space-y-2">
-                <div className="flex items-center gap-3 px-2 mb-3">
-                  <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-blue-500 whitespace-nowrap bg-blue-50/50 px-3 py-1 rounded-full border border-blue-100/50">
-                    {className}
-                  </span>
-                  <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-                </div>
-                
-                <div className="grid gap-2">
-                  {molecules.length > 0 ? (
-                    molecules.map(drug => (
-                      <motion.div 
-                        key={drug.id}
-                        variants={{
-                          hidden: { opacity: 0, y: 10 },
-                          visible: { opacity: 1, y: 0 }
-                        }}
-                        whileHover={{ scale: 1.01, boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.1)' }}
-                        className="bg-white border border-slate-100 p-1.5 rounded-2xl flex items-center justify-between hover:border-blue-400 transition-all group shadow-sm shadow-blue-900/[0.03]"
-                      >
-                        <div className="flex items-center gap-2 flex-1">
-                          <button 
-                            onClick={() => toggleFavorite(drug.name)}
-                            className={`p-2 rounded-xl transition-all ${favorites.includes(drug.name) ? 'bg-amber-50 text-amber-500' : 'text-slate-300 hover:bg-slate-50'}`}
-                          >
-                            <Star className={`w-4 h-4 ${favorites.includes(drug.name) ? 'fill-amber-500' : ''}`} />
-                          </button>
-                          <button 
-                            onClick={() => setSelectedDrug(drug as Drug)}
-                            className="flex-1 flex items-center justify-between p-2 text-left"
-                          >
-                            <div>
-                              <div className="flex items-center gap-2 mb-0.5">
-                                <span className="font-bold text-sm text-slate-800">{drug.name}</span>
-                                <span className={`text-[7px] font-black uppercase px-2 py-0.5 rounded-md ${drug.entityType === 'drug' ? 'bg-blue-50 text-blue-500 border border-blue-100/50' : 'bg-slate-100 text-slate-400 border border-slate-200/50'}`}>
-                                  {drug.entityType === 'drug' ? 'Molécule' : 'Classe'}
-                                </span>
-                              </div>
-                              {drug.classes.length > 0 && drug.entityType === 'drug' && (
-                                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest truncate max-w-[200px]">
-                                  {drug.classes.join(' • ')}
-                                </p>
-                              )}
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-colors" />
-                          </button>
-                        </div>
-                        <button 
-                          onClick={() => addToPrescription(drug as Drug)}
-                          className="bg-[#f1f5f9] hover:bg-blue-600 hover:text-white text-slate-600 p-2.5 rounded-xl transition-all mr-1 active:scale-90"
-                          title="Ajouter à l'ordonnance"
-                        >
-                          <Plus className="w-5 h-5" />
-                        </button>
-                      </motion.div>
-                    ))
-                  ) : (
-                    <button 
-                      onClick={() => setSelectedDrug({ id: `temp-${className}`, name: className, classes: [className], interactions: [], entityType: 'category' } as any)}
-                      className="w-full py-4 bg-slate-50/50 border border-dashed border-slate-200 rounded-2xl group hover:border-blue-300 transition-all"
+                    {/* Search Header */}
+                    <motion.div 
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2 mb-2"
                     >
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest group-hover:text-blue-500 transition-colors">
-                        Voir les molécules de la classe {className}
-                      </p>
-                    </button>
-                  )}
-                </div>
-              </div>
-            ));
-          })()}
-        </motion.div>
+                      <div className="flex items-center gap-2">
+                         <Database className="w-4 h-4 text-blue-600" />
+                         <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600">Résultats de recherche</h4>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {prescription.length > 0 && (
+                          <button 
+                            onClick={() => scrollToPrescription(false)}
+                            className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 shadow-sm"
+                          >
+                            <Activity className="w-3.5 h-3.5 text-blue-600" />
+                            Voir l'ordonnance ({prescription.length})
+                          </button>
+                        )}
+                        <button 
+                          onClick={() => setSearchQuery('')}
+                          className="bg-slate-100 hover:bg-slate-200/80 text-slate-600 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-all active:scale-95"
+                        >
+                          <X className="w-3.5 h-3.5" /> Fermer la recherche
+                        </button>
+                      </div>
+                    </motion.div>
+
+                    {filteredDrugs.length > 0 ? (
+                      <motion.div 
+                        initial="hidden"
+                        animate="visible"
+                        variants={{
+                          visible: { transition: { staggerChildren: 0.05 } }
+                        }}
+                        className="space-y-6"
+                      >
+                        {(() => {
+                          const groups: Map<string, any[]> = new Map();
+                          const categoriesMatched = new Set<string>();
+
+                          const queryNormalized = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+
+                          filteredDrugs.forEach(item => {
+                            if (item.entityType === 'category') {
+                              categoriesMatched.add(item.name);
+                              if (!groups.has(item.name)) groups.set(item.name, []);
+                            } else {
+                              let groupLabel = item.classes.find(c => 
+                                c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().includes(queryNormalized)
+                              ) || item.classes[0] || 'Autres Molécules';
+                              
+                              if (!groups.has(groupLabel)) groups.set(groupLabel, []);
+                              groups.get(groupLabel)!.push(item);
+                            }
+                          });
+
+                          return Array.from(groups.entries()).map(([className, molecules]) => (
+                            <div key={className} className="space-y-2">
+                              <div className="flex items-center gap-3 px-2 mb-3">
+                                <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+                                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-blue-500 whitespace-nowrap bg-blue-50/50 px-3 py-1 rounded-full border border-blue-100/50">
+                                  {className}
+                                </span>
+                                <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+                              </div>
+                              
+                              <div className="grid gap-2">
+                                {molecules.length > 0 ? (
+                                  molecules.map(drug => (
+                                    <motion.div 
+                                      key={drug.id}
+                                      variants={{
+                                        hidden: { opacity: 0, y: 10 },
+                                        visible: { opacity: 1, y: 0 }
+                                      }}
+                                      whileHover={{ scale: 1.01, boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.1)' }}
+                                      className="bg-white border border-slate-100 p-1.5 rounded-2xl flex items-center justify-between hover:border-blue-400 transition-all group shadow-sm shadow-blue-900/[0.03]"
+                                    >
+                                      <div className="flex items-center gap-2 flex-1">
+                                        <button 
+                                          onClick={() => toggleFavorite(drug.name)}
+                                          className={`p-2 rounded-xl transition-all ${favorites.includes(drug.name) ? 'bg-amber-50 text-amber-500' : 'text-slate-300 hover:bg-slate-50'}`}
+                                        >
+                                          <Star className={`w-4 h-4 ${favorites.includes(drug.name) ? 'fill-amber-500' : ''}`} />
+                                        </button>
+                                        <button 
+                                          onClick={() => setSelectedDrug(drug as Drug)}
+                                          className="flex-1 flex items-center justify-between p-2 text-left"
+                                        >
+                                          <div>
+                                            <div className="flex items-center gap-2 mb-0.5">
+                                              <span className="font-bold text-sm text-slate-800">{drug.name}</span>
+                                              <span className={`text-[7px] font-black uppercase px-2 py-0.5 rounded-md ${drug.entityType === 'drug' ? 'bg-blue-50 text-blue-500 border border-blue-100/50' : 'bg-slate-100 text-slate-400 border border-slate-200/50'}`}>
+                                                {drug.entityType === 'drug' ? 'Molécule' : 'Classe'}
+                                              </span>
+                                            </div>
+                                            {drug.classes.length > 0 && drug.entityType === 'drug' && (
+                                              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest truncate max-w-[200px]">
+                                                {drug.classes.join(' • ')}
+                                              </p>
+                                            )}
+                                          </div>
+                                          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-colors" />
+                                        </button>
+                                      </div>
+                                      {(() => {
+                                        const isInPrescription = prescription.some(p => p.id === drug.id || p.name.toLowerCase().trim() === drug.name.toLowerCase().trim());
+                                        return (
+                                          <button 
+                                            onClick={() => addToPrescription(drug as Drug)}
+                                            className={`p-2.5 rounded-xl transition-all mr-1 active:scale-90 flex items-center justify-center ${
+                                              isInPrescription 
+                                                ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20' 
+                                                : 'bg-[#f1f5f9] hover:bg-blue-600 hover:text-white text-slate-600'
+                                            }`}
+                                            title={isInPrescription ? "Déjà dans l'ordonnance" : "Ajouter à l'ordonnance"}
+                                          >
+                                            {isInPrescription ? <Check className="w-5 h-5 stroke-[2.5]" /> : <Plus className="w-5 h-5" />}
+                                          </button>
+                                        );
+                                      })()}
+                                    </motion.div>
+                                  ))
+                                ) : (
+                                  <button 
+                                    onClick={() => setSelectedDrug({ id: `temp-${className}`, name: className, classes: [className], interactions: [], entityType: 'category' } as any)}
+                                    className="w-full py-4 bg-slate-50/50 border border-dashed border-slate-200 rounded-2xl group hover:border-blue-300 transition-all"
+                                  >
+                                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest group-hover:text-blue-500 transition-colors">
+                                      Voir les molécules de la classe {className}
+                                    </p>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ));
+                        })()}
+                      </motion.div>
                     ) : (
-                      <div className="text-center py-20 text-slate-500 bg-white rounded-[3rem] border border-dashed border-slate-200 shadow-inner">
-                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                          <Search className="w-6 h-6 text-slate-200" />
+                      <div className="text-center py-16 text-slate-500 bg-white rounded-[2.5rem] border border-dashed border-slate-200 shadow-inner">
+                        <div className="w-14 h-14 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                          <Search className="w-6 h-6 text-slate-300" />
                         </div>
-                        <p className="font-black text-lg text-slate-900">Aucun résultat trouvé.</p>
-                        <p className="text-xs mt-2 text-slate-400 max-w-[200px] mx-auto uppercase tracking-widest font-bold">Vérifiez l'orthographe ou essayez un autre nom.</p>
+                        <p className="font-black text-base text-slate-900">Aucun résultat trouvé.</p>
+                        <p className="text-xs mt-1 text-slate-400 max-w-[220px] mx-auto uppercase tracking-widest font-bold">Vérifiez l'orthographe ou essayez un autre nom.</p>
                       </div>
                     )}
                   </div>
                 </div>
-              ) : !selectedDrug && (
-                <div className="space-y-6">
-                  <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex items-center gap-2 px-2"
-                  >
-                    <Database className="w-4 h-4 text-slate-400" />
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Explorer par classe thérapeutique</h4>
-                  </motion.div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {['DIURÉTIQUES', 'IEC', 'SARTANS', 'STATINES', 'ANTICOAGULANTS', 'BÊTA-BLOQUANTS', 'ANTIDÉPRESSEURS', 'IMAO', 'AINS'].map((cls, idx) => (
-                      <motion.button 
-                        key={cls}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.05 }}
-                        onClick={() => setSelectedDrug({ id: `exp-${cls}`, name: cls, classes: [cls], interactions: [], entityType: 'category' } as any)}
-                        className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm hover:border-blue-400 hover:shadow-md transition-all text-left group relative overflow-hidden"
-                      >
-                         <div className="absolute top-0 right-0 w-12 h-12 bg-blue-50 -mr-6 -mt-6 rounded-full group-hover:scale-150 transition-transform opacity-50" />
-                         <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-blue-500 mb-1 relative z-10">Classe</h5>
-                         <p className="text-xs font-bold text-slate-700 relative z-10">{cls}</p>
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
               )}
 
+              {/* SELECTED DRUG CARD (Directly below Search Input) */}
               {selectedDrug && (
                 <motion.div 
                    initial={{ opacity: 0, y: 10 }}
                    animate={{ opacity: 1, y: 0 }}
                    className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden"
                 >
-                  <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100">
+                  <div className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/50">
                     <div>
                       <h3 className="text-xl font-bold text-slate-900 uppercase tracking-tight">{selectedDrug.name}</h3>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{selectedDrug.classes.join(' • ')}</p>
                     </div>
-                    <div className="flex gap-2">
-                       <button 
-                        onClick={() => addToPrescription(selectedDrug)}
-                        className="bg-blue-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 flex items-center gap-1.5"
+                    <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                      {prescription.length > 0 && (
+                        <button 
+                          onClick={() => scrollToPrescription(false)}
+                          className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 active:scale-95"
+                          title="Accéder à l'ordonnance active"
+                        >
+                          <Activity className="w-3.5 h-3.5 text-blue-600" />
+                          <span>Voir ordonnance ({prescription.length})</span>
+                        </button>
+                      )}
+                      {(() => {
+                        const isSelInPrescription = prescription.some(p => p.id === selectedDrug.id || p.name.toLowerCase().trim() === selectedDrug.name.toLowerCase().trim());
+                        return (
+                          <button 
+                            onClick={() => addToPrescription(selectedDrug)}
+                            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 transition-all active:scale-95 ${
+                              isSelInPrescription 
+                                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30' 
+                                : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'
+                            }`}
+                          >
+                            {isSelInPrescription ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <Plus className="w-3.5 h-3.5" />}
+                            {isSelInPrescription ? "Ajouté" : "Ajouter"}
+                          </button>
+                        );
+                      })()}
+                      <button 
+                        onClick={() => setSelectedDrug(null)} 
+                        className="px-3 py-2 text-slate-500 hover:text-slate-800 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 shadow-sm text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-all active:scale-95"
+                        title="Fermer cette fiche"
                       >
-                        <Plus className="w-3.5 h-3.5" /> Ajouter
-                      </button>
-                      <button onClick={() => setSelectedDrug(null)} className="p-1.5 text-slate-400 hover:text-slate-600">
-                        <X className="w-5 h-5" />
+                        <X className="w-4 h-4" />
+                        <span className="hidden sm:inline">Fermer la fiche</span>
                       </button>
                     </div>
                   </div>
-                    <div className="p-6 space-y-8">
+                  <div className="p-6 space-y-8">
                     {/* Category Details View */}
                     {(selectedDrug as any).entityType === 'category' && (
                        <div className="bg-blue-50/30 p-5 rounded-3xl border border-blue-100">
@@ -1205,7 +1305,6 @@ export default function App() {
                                 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
                                 const target = normalize(selectedDrug.name);
                                 
-                                // Strict category matching: all words in 'target' must be present in 'current'
                                 const matchedMolecules = drugs.filter(d => 
                                    d.classes.some(c => {
                                       const current = normalize(c);
@@ -1218,12 +1317,10 @@ export default function App() {
                                          return current.includes(target) || target.includes(current);
                                       }
 
-                                      // Match every word in the target class against the candidate class words
                                       return targetWords.every(tw => 
                                          currentWords.some(cw => {
                                             if (cw === tw) return true;
                                             if (cw.length >= 3 && tw.length >= 3) {
-                                               // Allow for plural/singular or minor variations
                                                return cw.startsWith(tw) || tw.startsWith(cw) || cw.endsWith(tw) || tw.endsWith(cw);
                                             }
                                             return false;
@@ -1244,18 +1341,27 @@ export default function App() {
                                             >
                                                <ChevronRight className="w-4 h-4" />
                                             </button>
-                                            <button 
-                                               onClick={() => addToPrescription(mole)} 
-                                               className="text-blue-600 hover:bg-blue-600 hover:text-white p-1.5 rounded-lg transition-all"
-                                               title="Ajouter"
-                                            >
-                                               <Plus className="w-4 h-4" />
-                                            </button>
+                                            {(() => {
+                                              const isMoleInPrescription = prescription.some(p => p.id === mole.id || p.name.toLowerCase().trim() === mole.name.toLowerCase().trim());
+                                              return (
+                                                <button 
+                                                   onClick={() => addToPrescription(mole)} 
+                                                   className={`p-1.5 rounded-lg transition-all active:scale-90 ${
+                                                     isMoleInPrescription 
+                                                       ? 'bg-emerald-500 text-white' 
+                                                       : 'text-blue-600 hover:bg-blue-600 hover:text-white'
+                                                   }`}
+                                                   title={isMoleInPrescription ? "Déjà dans l'ordonnance" : "Ajouter"}
+                                                >
+                                                   {isMoleInPrescription ? <Check className="w-4 h-4 stroke-[2.5]" /> : <Plus className="w-4 h-4" />}
+                                                </button>
+                                              );
+                                            })()}
                                          </div>
                                       </div>
                                    ));
                                 } else {
-                                   return <p className="text-[10px] text-slate-400 italic col-span-full py-4 text-center">Aucune molécule directe trouvée pour cette classe. Utilisez le scanner pour recherche approfondie.</p>;
+                                   return <p className="text-[10px] text-slate-400 italic col-span-full py-4 text-center">Aucune molécule directe trouvée pour cette classe.</p>;
                                 }
                              })()}
                           </div>
@@ -1301,6 +1407,248 @@ export default function App() {
                     </div>
                   </div>
                 </motion.div>
+              )}
+
+              {/* SECOND SECTION: Active Prescription & Live Analysis */}
+              <section id="ordonnance-active" className={`p-6 sm:p-8 rounded-[2.5rem] border transition-all duration-300 ${
+                highlightPrescription 
+                  ? 'ring-4 ring-emerald-500/40 border-emerald-400 bg-emerald-50/40 shadow-xl shadow-emerald-500/10 scale-[1.01]' 
+                  : 'bg-white/90 backdrop-blur-xl border-slate-200/80 shadow-sm'
+              }`}>
+                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-colors shadow-sm ${
+                      highlightPrescription ? 'bg-emerald-500 text-white' : 'bg-blue-50 border border-blue-100 text-blue-600'
+                    }`}>
+                      <Activity className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                        Ordonnance Active
+                        <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full transition-colors ${
+                          highlightPrescription ? 'bg-emerald-500 text-white animate-bounce' : 'bg-blue-100 text-blue-800'
+                        }`}>
+                          {prescription.length} {prescription.length > 1 ? 'molécules' : 'molécule'}
+                        </span>
+                      </h3>
+                      <p className="text-slate-400 text-[10px] font-medium uppercase tracking-wider">
+                        Analyse d'interactions & doublons en temps réel
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {prescription.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <button 
+                        onClick={handleCopyReport}
+                        className="hidden sm:flex items-center gap-1 text-[10px] font-black text-slate-600 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-3 py-1.5 rounded-xl transition-all"
+                        title="Copier le compte-rendu"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> Copier
+                      </button>
+                      <button 
+                        onClick={() => setPrescription([])}
+                        className="text-[10px] font-black text-red-500 uppercase tracking-wider hover:bg-red-50 px-2.5 py-1.5 rounded-xl transition-colors"
+                      >
+                        Vider
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {prescription.length === 0 ? (
+                  <div className="text-center py-6 px-4 bg-slate-50/60 border border-dashed border-slate-200 rounded-2xl">
+                    <p className="text-slate-600 text-xs font-bold mb-2">Votre ordonnance est actuellement vide (0 molécule).</p>
+                    <p className="text-slate-400 text-[11px] font-medium mb-4">
+                      Recherchez des molécules ci-dessus ou ci-dessous et cliquez sur <span className="inline-flex items-center justify-center w-5 h-5 bg-blue-50 text-blue-600 rounded-md font-black text-[11px]">+</span> pour composer votre ordonnance.
+                    </p>
+                    <button 
+                      onClick={() => {
+                        const aspirine = drugs.find(d => d.id === 'aspirine' || d.name.toLowerCase().includes('aspirine'));
+                        const apixaban = drugs.find(d => d.id === 'apixaban' || d.name.toLowerCase().includes('apixaban'));
+                        if (aspirine && apixaban) setPrescription([aspirine, apixaban]);
+                      }}
+                      className="text-blue-600 font-black text-[11px] uppercase tracking-wider bg-white px-4 py-2 rounded-xl border border-blue-200 shadow-sm hover:bg-blue-50 transition-all active:scale-95"
+                    >
+                      ⚡ Charger un exemple (Aspirine + Apixaban)
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {/* Prescription molecules list */}
+                    <div className="flex flex-wrap gap-2.5">
+                      {prescription.map(drug => (
+                        <motion.div 
+                          key={drug.id} 
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          className="bg-white pl-3.5 pr-1.5 py-2 rounded-2xl flex items-center gap-2.5 border border-slate-200/80 shadow-sm relative group"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-bold text-xs text-slate-800 block truncate">{drug.name}</span>
+                            {drug.classes.length > 0 && (
+                              <span className="text-[7.5px] font-black uppercase text-blue-500 tracking-wider block">
+                                {drug.classes[0]}
+                              </span>
+                            )}
+                          </div>
+                          <button 
+                            onClick={() => removeFromPrescription(drug.id)}
+                            className="text-slate-300 hover:text-red-500 p-1.5 rounded-xl hover:bg-red-50 transition-all"
+                            title="Retirer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </motion.div>
+                      ))}
+                    </div>
+
+                    {/* Quick action triggers */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <button 
+                        onClick={handleAIAnalysis}
+                        disabled={isAnalyzingAI || prescription.length < 2}
+                        className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider bg-blue-600 text-white px-4 py-2.5 rounded-xl hover:bg-blue-700 transition-all disabled:opacity-40 shadow-sm shadow-blue-600/20 active:scale-95"
+                      >
+                        {isAnalyzingAI ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                        Analyse IA Approfondie
+                      </button>
+
+                      <div className="flex items-center gap-2">
+                        <button 
+                          onClick={handleCopyReport}
+                          className="flex sm:hidden items-center gap-1 text-[10px] font-black text-slate-600 bg-slate-100 px-3 py-2 rounded-xl"
+                        >
+                          <Copy className="w-3.5 h-3.5" /> Copier
+                        </button>
+                        <button 
+                          onClick={handleDownloadReport}
+                          className="flex items-center gap-1 text-[10px] font-black text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition-all"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Rapport
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Redundancy Alerts */}
+                    {activeRedundancies.length > 0 && (
+                      <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3">
+                        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <h4 className="text-[11px] font-black uppercase tracking-wider text-amber-900">Doublon Thérapeutique Détecté</h4>
+                          {activeRedundancies.map(([cls, drugs], idx) => (
+                            <p key={idx} className="text-xs font-bold text-amber-800">
+                              Classe <span className="underline">{cls}</span> : {drugs.join(' + ')}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Real-time Interaction Alerts list */}
+                    {interactions.length > 0 ? (
+                      <div className="space-y-3 pt-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                            Interactions Détectées ({interactions.length})
+                          </span>
+                        </div>
+
+                        {interactions.map((interaction, idx) => (
+                          <div 
+                            key={idx}
+                            className={`p-4 rounded-2xl border ${
+                              (interaction.severity === Severity.HIGH || interaction.constraintLevel === ConstraintLevel.CI)
+                                ? 'bg-red-50/80 border-red-200 text-red-950'
+                                : (interaction.severity === Severity.MODERATE || interaction.constraintLevel === ConstraintLevel.ASDEC)
+                                ? 'bg-orange-50/80 border-orange-200 text-orange-950'
+                                : 'bg-blue-50/80 border-blue-200 text-blue-950'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <div className="flex items-center gap-2">
+                                {getConstraintBadge(interaction)}
+                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                                  {interaction.cypName || 'ANSM'}
+                                </span>
+                              </div>
+                              <span className="text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-white/60">
+                                {interaction.type}
+                              </span>
+                            </div>
+                            
+                            <h5 className="font-extrabold text-xs sm:text-sm mb-1">
+                              {interaction.involvedDrugs?.join(' + ')}
+                            </h5>
+                            <p className="text-xs opacity-90 mb-2 leading-relaxed">
+                              {interaction.mechanism}
+                            </p>
+                            
+                            <div className="bg-white/80 p-2.5 rounded-xl border border-black/5 text-[11px] font-bold">
+                              <span className="text-[9px] uppercase font-black text-slate-500 block mb-0.5">Recommandation :</span>
+                              {interaction.recommendation}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : prescription.length >= 2 ? (
+                      <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-800 text-xs font-bold">
+                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>Aucune interaction majeure détectée entre ces molécules.</span>
+                      </div>
+                    ) : null}
+
+                    {/* AI Extra Interactions if generated */}
+                    {aiInteractions.length > 0 && (
+                      <div className="space-y-3 pt-2">
+                        <h5 className="text-[10px] font-black uppercase tracking-widest text-blue-600 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5" /> Complément IA
+                        </h5>
+                        {aiInteractions.map((inter, idx) => (
+                          <div key={idx} className="p-4 bg-blue-50/80 border border-blue-200 rounded-2xl text-xs space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-black text-blue-900 uppercase text-[9px]">{inter.type}</span>
+                              <span className="font-black text-red-600 uppercase text-[9px]">{inter.severity}</span>
+                            </div>
+                            <p className="font-bold text-slate-800">{inter.mechanism}</p>
+                            <p className="text-slate-600 bg-white p-2 rounded-lg">{inter.recommendation}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {/* EXPLORER BY CATEGORY (When not searching and no drug selected) */}
+              {!searchQuery && !selectedDrug && (
+                <div className="space-y-6">
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="flex items-center gap-2 px-2"
+                  >
+                    <Database className="w-4 h-4 text-slate-400" />
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Explorer par classe thérapeutique</h4>
+                  </motion.div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {['DIURÉTIQUES', 'IEC', 'SARTANS', 'STATINES', 'ANTICOAGULANTS', 'BÊTA-BLOQUANTS', 'ANTIDÉPRESSEURS', 'IMAO', 'AINS'].map((cls, idx) => (
+                      <motion.button 
+                        key={cls}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.05 }}
+                        onClick={() => setSelectedDrug({ id: `exp-${cls}`, name: cls, classes: [cls], interactions: [], entityType: 'category' } as any)}
+                        className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm hover:border-blue-400 hover:shadow-md transition-all text-left group relative overflow-hidden"
+                      >
+                         <div className="absolute top-0 right-0 w-12 h-12 bg-blue-50 -mr-6 -mt-6 rounded-full group-hover:scale-150 transition-transform opacity-50" />
+                         <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-blue-500 mb-1 relative z-10">Classe</h5>
+                         <p className="text-xs font-bold text-slate-700 relative z-10">{cls}</p>
+                      </motion.button>
+                    ))}
+                  </div>
+                </div>
               )}
             </motion.div>
           ) : activeTab === 'compare' ? (
@@ -2555,46 +2903,81 @@ export default function App() {
       </footer>
       </div>
 
-      {/* Global Navigation - Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-[60] safe-bottom bg-white/95 backdrop-blur-xl border-t border-slate-200 px-2 py-2 shadow-[0_-8px_30px_rgba(15,23,42,0.08)]">
-        <nav className="max-w-lg mx-auto flex items-center justify-around gap-1 p-1">
-          <button 
-            onClick={() => setActiveTab('search')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'search' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
+      {/* Floating Quick Navigation Pill when searching or viewing a drug card */}
+      <AnimatePresence>
+        {activeTab === 'search' && (searchQuery || selectedDrug) && (
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 30 }}
+            className="fixed bottom-20 sm:bottom-24 left-3 right-3 max-w-md mx-auto z-[55] bg-slate-900/95 text-white backdrop-blur-xl px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-2 pointer-events-auto"
           >
-            <Search className={`w-5 h-5 mb-1 ${activeTab === 'search' ? 'fill-blue-600/10' : ''}`} />
-            <span className="text-[9px] font-black uppercase tracking-tighter">Consult</span>
-          </button>
-          <button 
-            onClick={() => setActiveTab('compare')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'compare' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
-          >
-            <Activity className={`w-5 h-5 mb-1 ${activeTab === 'compare' ? 'fill-blue-600/10' : ''}`} />
-            <span className="text-[9px] font-black uppercase tracking-tighter">Prescrire</span>
-          </button>
-          <button 
-            onClick={() => setActiveTab('interactions')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'interactions' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
-          >
-            <AlertTriangle className={`w-5 h-5 mb-1 ${activeTab === 'interactions' ? 'fill-blue-600/10' : ''}`} />
-            <span className="text-[9px] font-black uppercase tracking-tighter">Risques</span>
-          </button>
-          <button 
-            onClick={() => setActiveTab('glossary')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'glossary' ? 'bg-blue-50 text-blue-600' : 'text-slate-400'}`}
-          >
-            <BookOpen className={`w-5 h-5 mb-1 ${activeTab === 'glossary' ? 'fill-blue-600/10' : ''}`} />
-            <span className="text-[9px] font-black uppercase tracking-tighter">Aide</span>
-          </button>
-          <div className="w-px h-8 bg-slate-200 mx-1"></div>
-          <button 
-            onClick={() => setActiveTab('tools')}
-            className={`flex flex-col items-center flex-1 py-1.5 px-2 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'tools' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400'}`}
-          >
-            <Settings className={`w-5 h-5 mb-1 ${activeTab === 'tools' ? 'text-indigo-600' : ''}`} />
-            <span className="text-[9px] font-black uppercase tracking-tighter">Outils</span>
-          </button>
-        </nav>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="text-xs font-bold text-slate-200 truncate">
+                Ordonnance : <span className="font-black text-emerald-400">{prescription.length}</span> {prescription.length > 1 ? 'molécules' : 'molécule'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button 
+                onClick={() => scrollToPrescription(false)}
+                className="bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-xl transition-all flex items-center gap-1 active:scale-95 shadow-sm"
+                title="Défiler vers l'ordonnance active"
+              >
+                <span>Accéder</span>
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+              <button 
+                onClick={() => {
+                  setSelectedDrug(null);
+                  setSearchQuery('');
+                }}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1.5 rounded-xl transition-all border border-slate-700 flex items-center gap-1 active:scale-95"
+                title="Fermer la recherche et la fiche"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Masquer</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Global Navigation - Floating & Elevated Bottom Bar */}
+      <div className="fixed bottom-3 sm:bottom-5 left-3 right-3 max-w-lg mx-auto z-[60]">
+        <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-3xl p-1.5 shadow-[0_12px_40px_-5px_rgba(15,23,42,0.18)] pb-[calc(0.4rem+env(safe-area-inset-bottom,0px))]">
+          <nav className="flex items-center justify-between gap-1">
+            <button 
+              onClick={() => setActiveTab('search')}
+              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'search' ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              <Pill className={`w-5 h-5 mb-0.5 ${activeTab === 'search' ? 'fill-blue-600/10' : ''}`} />
+              <span className="text-[9px] font-black uppercase tracking-tight">Consult & Prescrire</span>
+            </button>
+            <button 
+              onClick={() => setActiveTab('interactions')}
+              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'interactions' ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              <AlertTriangle className={`w-5 h-5 mb-0.5 ${activeTab === 'interactions' ? 'fill-blue-600/10' : ''}`} />
+              <span className="text-[9px] font-black uppercase tracking-tight">Risques</span>
+            </button>
+            <button 
+              onClick={() => setActiveTab('tools')}
+              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'tools' ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              <Settings className={`w-5 h-5 mb-0.5 ${activeTab === 'tools' ? 'text-indigo-600' : ''}`} />
+              <span className="text-[9px] font-black uppercase tracking-tight">Outils</span>
+            </button>
+            <button 
+              onClick={() => setActiveTab('glossary')}
+              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'glossary' ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              <BookOpen className={`w-5 h-5 mb-0.5 ${activeTab === 'glossary' ? 'fill-blue-600/10' : ''}`} />
+              <span className="text-[9px] font-black uppercase tracking-tight">Aide</span>
+            </button>
+          </nav>
+        </div>
       </div>
     </div>
   );
