@@ -11,7 +11,7 @@ import { Drug, InteractionResult, Severity, Role, ConstraintLevel, CytoType, Str
 import { analyzeInteractions, deduplicateRules } from './services/cypEngine';
 import { fetchDrugs, fetchRules, seedDatabase, saveDrug, saveRule } from './services/dbService';
 import { testFirestoreConnection, auth } from './lib/firebase';
-import { analyzeInteractionsWithAI, extractDrugsFromImage } from './services/geminiService';
+import { analyzeInteractionsWithAI, extractDrugsFromImage, discoverDrugProfile, askAiPharmacist, checkAiAvailability } from './services/geminiService';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'search' | 'glossary' | 'interactions' | 'tools'>('search');
@@ -298,6 +298,13 @@ export default function App() {
 
   const [isAiConfigured, setIsAiConfigured] = useState<boolean | null>(null);
 
+  // AI Assistant Chat & Discovery States
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const [aiQuestion, setAiQuestion] = useState('');
+  const [aiAnswer, setAiAnswer] = useState('');
+  const [isAiQuestionLoading, setIsAiQuestionLoading] = useState(false);
+  const [isAiDiscovering, setIsAiDiscovering] = useState(false);
+
   const handleAIAnalysis = async () => {
     if (prescription.length < 2) return;
     if (!isOnline) {
@@ -317,6 +324,52 @@ export default function App() {
       alert(`Erreur lors de l'analyse IA : ${err.message || "Problème technique"}`);
     }
     setIsAnalyzingAI(false);
+  };
+
+  const handleAskAi = async (q?: string) => {
+    const questionToAsk = q || aiQuestion;
+    if (!questionToAsk.trim() || isAiQuestionLoading) return;
+    if (q) setAiQuestion(q);
+    setIsAiQuestionLoading(true);
+    setAiAnswer('');
+    try {
+      const ans = await askAiPharmacist(questionToAsk, prescription);
+      setAiAnswer(ans);
+    } catch (err: any) {
+      setAiAnswer(`Désolé, une erreur s'est produite lors de la consultation de l'IA : ${err.message || "Problème réseau"}`);
+    } finally {
+      setIsAiQuestionLoading(false);
+    }
+  };
+
+  const handleDiscoverDrugWithAi = async (drugName: string) => {
+    if (!drugName || isAiDiscovering) return;
+    setIsAiDiscovering(true);
+    try {
+      const discovered = await discoverDrugProfile(drugName);
+      if (discovered && discovered.name) {
+        const fullDrug: Drug = {
+          id: discovered.id || drugName.toLowerCase().replace(/\s+/g, '_'),
+          name: discovered.name,
+          classes: discovered.classes || ["Classe IA"],
+          interactions: (discovered.interactions || []).map((i: any) => ({
+            cypName: i.cypName as CytoType,
+            role: i.role as Role,
+            strength: i.strength as Strength,
+            hasActiveMetabolite: i.hasActiveMetabolite
+          }))
+        };
+        setSelectedDrug(fullDrug);
+        setDrugs(prev => {
+          if (prev.some(d => d.name.toLowerCase() === fullDrug.name.toLowerCase())) return prev;
+          return [...prev, fullDrug];
+        });
+      }
+    } catch (err: any) {
+      alert(`Erreur d'analyse IA pour "${drugName}" : ${err.message || 'Impossible de charger la molécule'}`);
+    } finally {
+      setIsAiDiscovering(false);
+    }
   };
 
   // Comprehensive drug list including unique substances from rules
@@ -1037,20 +1090,20 @@ export default function App() {
               className="space-y-6"
             >
               {/* TOP SECTION: Search & Molecule Lookup */}
-              <section className="bg-slate-50/70 backdrop-blur-md rounded-[2.5rem] p-6 sm:p-8 text-center relative overflow-hidden border border-slate-200/60 shadow-sm transition-all">
+              <section className="bg-slate-50/70 backdrop-blur-md rounded-3xl sm:rounded-[2.5rem] p-4 sm:p-8 text-center relative overflow-hidden border border-slate-200/60 shadow-sm transition-all">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(59,130,246,0.08),transparent_70%)] pointer-events-none" />
                 <div className="relative z-10 max-w-xl mx-auto">
-                  <h2 className="text-2xl sm:text-3xl font-bold mb-2 tracking-tight text-slate-900 leading-tight">Recherche & <span className="text-blue-600">Consultation</span></h2>
-                  <p className="text-slate-500 text-xs sm:text-sm mb-6 font-medium">Référentiel certifié ANSM & HUG</p>
+                  <h2 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2 tracking-tight text-slate-900 leading-tight">Expertise <span className="text-blue-600">Pharmaceutique</span></h2>
+                  <p className="text-slate-500 text-[11px] sm:text-sm mb-4 sm:mb-6 font-medium">Référentiel certifié ANSM & HUG</p>
                   
                   <div className="relative group mx-auto">
                     <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/10 to-indigo-600/10 rounded-[2rem] blur-xl opacity-0 group-focus-within:opacity-100 transition duration-500"></div>
                     <div className="relative">
-                      <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 transition-colors group-focus-within:text-blue-600" />
+                      <Search className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 transition-colors group-focus-within:text-blue-600 pointer-events-none" />
                       <input 
                         type="text"
                         placeholder="Rechercher une molécule ou classe..."
-                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-[1.5rem] py-3.5 pl-14 pr-12 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-sm sm:text-base font-bold shadow-sm"
+                        className="w-full bg-[#f8fafc] border border-slate-200 text-slate-900 rounded-2xl sm:rounded-[1.5rem] py-3.5 sm:py-4 pl-11 sm:pl-14 pr-11 sm:pr-12 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-base font-bold shadow-sm placeholder:text-slate-400 placeholder:font-normal"
                         value={searchQuery}
                         onChange={(e) => {
                           setSearchQuery(e.target.value);
@@ -1060,7 +1113,7 @@ export default function App() {
                       {searchQuery && (
                         <button 
                           onClick={() => setSearchQuery('')}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-full transition-all"
+                          className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-full transition-all active:scale-90 touch-manipulation"
                           title="Effacer la recherche"
                         >
                           <X className="w-4 h-4" />
@@ -1071,13 +1124,13 @@ export default function App() {
 
                   {/* Suggestions Rapid Access */}
                   {!searchQuery && !selectedDrug && (
-                    <div className="mt-4 flex flex-wrap justify-center gap-2">
-                       <span className="w-full text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Accès Rapide</span>
+                    <div className="mt-3 sm:mt-4 flex flex-wrap justify-center gap-1.5 sm:gap-2">
+                       <span className="w-full text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Accès Rapide</span>
                        {drugSuggestions.map(drug => (
                          <button 
                           key={drug.id}
                           onClick={() => setSelectedDrug(drug)}
-                          className="bg-[#f1f5f9] hover:bg-blue-50 text-slate-600 px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-tight border border-slate-200/80 transition-all active:scale-95"
+                          className="bg-[#f1f5f9] hover:bg-blue-50 text-slate-700 px-3 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-black uppercase tracking-tight border border-slate-200/80 transition-all active:scale-95 touch-manipulation"
                          >
                            {drug.name}
                          </button>
@@ -1257,6 +1310,15 @@ export default function App() {
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{selectedDrug.classes.join(' • ')}</p>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                      <button
+                        onClick={() => handleDiscoverDrugWithAi(selectedDrug.name)}
+                        disabled={isAiDiscovering}
+                        className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 active:scale-95 disabled:opacity-50"
+                        title="Réanalyser le profil métabolique avec l'IA Gemini"
+                      >
+                        <Sparkles className={`w-3.5 h-3.5 text-indigo-600 ${isAiDiscovering ? 'animate-spin' : ''}`} />
+                        <span>{isAiDiscovering ? 'Analyse...' : 'Découvrir IA'}</span>
+                      </button>
                       {prescription.length > 0 && (
                         <button 
                           onClick={() => scrollToPrescription(false)}
@@ -2910,7 +2972,7 @@ export default function App() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 30 }}
-            className="fixed bottom-20 sm:bottom-24 left-3 right-3 max-w-md mx-auto z-[55] bg-slate-900/95 text-white backdrop-blur-xl px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-2 pointer-events-auto"
+            className="fixed bottom-20 sm:bottom-24 left-3 right-3 max-w-md mx-auto z-[55] bg-slate-900/95 text-white backdrop-blur-xl px-3.5 py-2.5 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center justify-between gap-2 pointer-events-auto touch-manipulation"
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
@@ -2922,10 +2984,10 @@ export default function App() {
             <div className="flex items-center gap-1.5 shrink-0">
               <button 
                 onClick={() => scrollToPrescription(false)}
-                className="bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-xl transition-all flex items-center gap-1 active:scale-95 shadow-sm"
-                title="Défiler vers l'ordonnance active"
+                className="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-[10px] font-black uppercase tracking-wider px-3 py-2 rounded-xl transition-all flex items-center gap-1 active:scale-95 shadow-sm min-h-[38px] touch-manipulation"
+                title="Voir l'ordonnance active"
               >
-                <span>Accéder</span>
+                <span>Voir l'ordonnance</span>
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
               <button 
@@ -2933,7 +2995,7 @@ export default function App() {
                   setSelectedDrug(null);
                   setSearchQuery('');
                 }}
-                className="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1.5 rounded-xl transition-all border border-slate-700 flex items-center gap-1 active:scale-95"
+                className="bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-300 hover:text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-2 rounded-xl transition-all border border-slate-700 flex items-center gap-1 active:scale-95 min-h-[38px] touch-manipulation"
                 title="Fermer la recherche et la fiche"
               >
                 <X className="w-3.5 h-3.5" />
@@ -2944,36 +3006,180 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* Floating AI Clinical Assistant Button */}
+      <button
+        onClick={() => setIsAiChatOpen(true)}
+        className="fixed bottom-24 sm:bottom-28 right-4 z-[70] bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white p-3.5 rounded-2xl shadow-xl border border-indigo-400/30 flex items-center gap-2 transition-all active:scale-95 group touch-manipulation"
+        title="Ouvrir l'Assistant IA Pharmaceutique"
+      >
+        <Sparkles className="w-5 h-5 text-indigo-200 group-hover:rotate-12 transition-transform" />
+        <span className="text-xs font-black uppercase tracking-wider hidden sm:inline">Assistant IA</span>
+      </button>
+
+      {/* AI CLINICAL ASSISTANT MODAL */}
+      <AnimatePresence>
+        {isAiChatOpen && (
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, y: 100 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 100 }}
+              className="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh]"
+            >
+              {/* Header */}
+              <div className="bg-slate-900 text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base flex items-center gap-2">
+                      <span>Assistant IA Pharmaceutique</span>
+                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-indigo-500/30 text-indigo-200 border border-indigo-400/20">
+                        Gemini 3.6 Flash
+                      </span>
+                    </h3>
+                    <p className="text-[11px] text-slate-300 font-medium">
+                      {prescription.length > 0 
+                        ? `Contexte actif : ${prescription.length} molécule(s) dans l'ordonnance`
+                        : "Conseil & décision clinique basée sur ANSM / HUG"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsAiChatOpen(false)}
+                  className="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800 hover:bg-slate-700 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                {/* Active Context Badges */}
+                {prescription.length > 0 && (
+                  <div className="bg-indigo-50/60 p-3 rounded-2xl border border-indigo-100/80">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-indigo-700 mb-1.5 flex items-center gap-1.5">
+                      <Activity className="w-3.5 h-3.5" />
+                      Ordonnance prise en compte
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {prescription.map(p => (
+                        <span key={p.id} className="text-[10px] font-bold px-2 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-900 shadow-2xs">
+                          {p.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Pre-made Prompt Pills */}
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Questions fréquentes :</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[
+                      "Analyse des risques de l'ordonnance en cours",
+                      "Existe-t-il un risque d'allongement du QT ?",
+                      "Adaptation posologique en cas d'insuffisance rénale ?",
+                      "Substrats et inhibiteurs majeurs du CYP3A4 ?"
+                    ].map((promptText, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => handleAskAi(promptText)}
+                        disabled={isAiQuestionLoading}
+                        className="text-left text-xs font-semibold p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 transition-colors flex items-center justify-between group active:scale-[0.99] disabled:opacity-50"
+                      >
+                        <span className="truncate">{promptText}</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Answer Box */}
+                {isAiQuestionLoading ? (
+                  <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-center space-y-3">
+                    <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p className="text-xs font-bold text-slate-600">Consultation de Gemini 3.6 Flash en cours...</p>
+                    <p className="text-[10px] text-slate-400">Analyse pharmacologique selon les référentiels ANSM & HUG</p>
+                  </div>
+                ) : aiAnswer ? (
+                  <div className="bg-slate-900 text-slate-100 p-5 rounded-2xl border border-slate-800 space-y-3 shadow-inner">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" /> Réponse Clinique IA
+                      </span>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(aiAnswer);
+                          alert("Réponse copiée dans le presse-papier");
+                        }}
+                        className="text-[10px] text-slate-400 hover:text-white flex items-center gap-1 font-bold"
+                      >
+                        <Copy className="w-3 h-3" /> Copier
+                      </button>
+                    </div>
+                    <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans text-slate-200">
+                      {aiAnswer}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Input Footer */}
+              <form onSubmit={(e) => { e.preventDefault(); handleAskAi(); }} className="p-4 bg-slate-50 border-t border-slate-200 flex items-center gap-2 shrink-0">
+                <input
+                  type="text"
+                  value={aiQuestion}
+                  onChange={(e) => setAiQuestion(e.target.value)}
+                  placeholder="Posez votre question pharmaceutique ou posologique..."
+                  className="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-900 placeholder-slate-400"
+                  disabled={isAiQuestionLoading}
+                />
+                <button
+                  type="submit"
+                  disabled={!aiQuestion.trim() || isAiQuestionLoading}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all disabled:opacity-50 active:scale-95 shrink-0"
+                >
+                  <span>Consulter</span>
+                  <Zap className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Global Navigation - Floating & Elevated Bottom Bar */}
-      <div className="fixed bottom-3 sm:bottom-5 left-3 right-3 max-w-lg mx-auto z-[60]">
-        <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-3xl p-1.5 shadow-[0_12px_40px_-5px_rgba(15,23,42,0.18)] pb-[calc(0.4rem+env(safe-area-inset-bottom,0px))]">
+      <div className="fixed bottom-2 sm:bottom-5 left-2.5 right-2.5 max-w-lg mx-auto z-[60] touch-manipulation">
+        <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-3xl p-1.5 shadow-[0_12px_40px_-5px_rgba(15,23,42,0.18)] pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
           <nav className="flex items-center justify-between gap-1">
             <button 
               onClick={() => setActiveTab('search')}
-              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'search' ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+              className={`flex flex-col items-center justify-center flex-1 py-2.5 px-1 min-h-[48px] rounded-2xl transition-all duration-200 active:scale-95 touch-manipulation select-none ${activeTab === 'search' ? 'bg-blue-50 text-blue-600 font-bold shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              <Pill className={`w-5 h-5 mb-0.5 ${activeTab === 'search' ? 'fill-blue-600/10' : ''}`} />
-              <span className="text-[9px] font-black uppercase tracking-tight">Consult & Prescrire</span>
+              <Pill className={`w-5 h-5 mb-0.5 ${activeTab === 'search' ? 'fill-blue-600/10 stroke-[2.5]' : ''}`} />
+              <span className="text-[9px] font-black uppercase tracking-tight">Expertise</span>
             </button>
             <button 
               onClick={() => setActiveTab('interactions')}
-              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'interactions' ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+              className={`flex flex-col items-center justify-center flex-1 py-2.5 px-1 min-h-[48px] rounded-2xl transition-all duration-200 active:scale-95 touch-manipulation select-none ${activeTab === 'interactions' ? 'bg-blue-50 text-blue-600 font-bold shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              <AlertTriangle className={`w-5 h-5 mb-0.5 ${activeTab === 'interactions' ? 'fill-blue-600/10' : ''}`} />
+              <AlertTriangle className={`w-5 h-5 mb-0.5 ${activeTab === 'interactions' ? 'fill-blue-600/10 stroke-[2.5]' : ''}`} />
               <span className="text-[9px] font-black uppercase tracking-tight">Risques</span>
             </button>
             <button 
               onClick={() => setActiveTab('tools')}
-              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'tools' ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+              className={`flex flex-col items-center justify-center flex-1 py-2.5 px-1 min-h-[48px] rounded-2xl transition-all duration-200 active:scale-95 touch-manipulation select-none ${activeTab === 'tools' ? 'bg-indigo-50 text-indigo-600 font-bold shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              <Settings className={`w-5 h-5 mb-0.5 ${activeTab === 'tools' ? 'text-indigo-600' : ''}`} />
+              <Settings className={`w-5 h-5 mb-0.5 ${activeTab === 'tools' ? 'text-indigo-600 stroke-[2.5]' : ''}`} />
               <span className="text-[9px] font-black uppercase tracking-tight">Outils</span>
             </button>
             <button 
               onClick={() => setActiveTab('glossary')}
-              className={`flex flex-col items-center flex-1 py-2 px-1 rounded-2xl transition-all duration-300 active:scale-95 ${activeTab === 'glossary' ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'}`}
+              className={`flex flex-col items-center justify-center flex-1 py-2.5 px-1 min-h-[48px] rounded-2xl transition-all duration-200 active:scale-95 touch-manipulation select-none ${activeTab === 'glossary' ? 'bg-blue-50 text-blue-600 font-bold shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              <BookOpen className={`w-5 h-5 mb-0.5 ${activeTab === 'glossary' ? 'fill-blue-600/10' : ''}`} />
+              <BookOpen className={`w-5 h-5 mb-0.5 ${activeTab === 'glossary' ? 'fill-blue-600/10 stroke-[2.5]' : ''}`} />
               <span className="text-[9px] font-black uppercase tracking-tight">Aide</span>
             </button>
           </nav>
